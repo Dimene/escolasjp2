@@ -37,24 +37,34 @@
                     <a class="nav-link dropdown-toggle position-relative" href="#" role="button"
                        data-toggle="dropdown" aria-expanded="false" aria-label="Notificações">
                         <i class="fa fa-bell"></i>
-                        @if($notificacoesNaoLidas->count())
-                            <span class="badge badge-danger rounded-pill position-absolute"
-                                  style="top:0; right:0;">
-                                {{ $notificacoesNaoLidas->count() }}
-                            </span>
-                        @endif
+                        <span id="notification-count"
+                              class="badge badge-danger rounded-pill position-absolute"
+                              style="top:0; right:0; {{ $notificacoesNaoLidas->isEmpty() ? 'display:none;' : '' }}">
+                            {{ $notificacoesNaoLidas->count() }}
+                        </span>
                     </a>
 
                     <div class="dropdown-menu dropdown-menu-right">
                         <span class="dropdown-header">🔔 Não lidas</span>
-                        @forelse ($notificacoesNaoLidas as $n)
-                            <a class="dropdown-item  " href="{{ Route("BDNotificao.show",$n->id) }}" >
-                                {{ $n->data['titulo'] ?? 'Despesa pendente para aprovação' }}
-
-                            </a>
-                        @empty
-                            <span class="dropdown-item text-muted">Sem novas notificações</span>
-                        @endforelse
+                        <div id="unread-notifications-list">
+                            @forelse ($notificacoesNaoLidas as $n)
+                                <a class="dropdown-item" data-notification-id="{{ $n->id }}"
+                                   href="{{ Route("BDNotificao.show",$n->id) }}">
+                                    @if(($n->data['tipo'] ?? null) === 'processar_cadastro')
+                                        <span>Ficheiro: {{ $n->data['detalhes']['ficheiro'] ?? '—' }}</span>
+                                        <span class="d-block text-muted text-sm">
+                                            Data do carregamento: {{ $n->data['detalhes']['data_carregamento'] ?? '—' }}
+                                        </span>
+                                    @else
+                                        {{ $n->data['titulo'] ?? 'Despesa pendente para aprovação' }}
+                                    @endif
+                                </a>
+                            @empty
+                                <span class="dropdown-item text-muted" id="no-unread-notifications">
+                                    Sem novas notificações
+                                </span>
+                            @endforelse
+                        </div>
 
                         @if($notificacoesLidas->count())
                             <div class="dropdown-divider"></div>
@@ -102,6 +112,8 @@
     </div>
 </nav>
 
+<div id="process-notification-toast" class="process-notification-toast" role="status" aria-live="polite" hidden></div>
+
 {{-- Bootstrap 4 --> --}}
    <script src="{{ asset('Admin-LTE/plugins/jquery/jquery.min.js') }}"></script>
      <script src="{{ asset('Admin-LTE/plugins/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
@@ -112,11 +124,107 @@ $('.nav-item.dropdown > .nav-link').dropdown('show');
 
 // Fechar
 $('.nav-item.dropdown > .nav-link').dropdown('hide');
+
+@auth
+(function () {
+    var seenNotificationIds = new Set(@json($notificacoesNaoLidas->pluck('id')->values()));
+    var notificationUrl = @json(route('notificacoes.nao-lidas'));
+    var notificationShowUrl = @json(route('BDNotificao.show', ['BDNotificao' => '__notification_id__']));
+    var notificationCount = document.getElementById('notification-count');
+    var notificationList = document.getElementById('unread-notifications-list');
+    var toast = document.getElementById('process-notification-toast');
+    var polling = false;
+    var toastTimer;
+
+    function showProcessNotification(notification) {
+        var details = notification.data && notification.data.detalhes
+            ? notification.data.detalhes
+            : {};
+        var filename = details.ficheiro || '—';
+        var date = details.data_carregamento || '—';
+
+        toast.textContent = 'Ficheiro: ' + filename + ' | Data do carregamento: ' + date;
+        toast.hidden = false;
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+            toast.hidden = true;
+        }, 10000);
+
+        var emptyMessage = document.getElementById('no-unread-notifications');
+        if (emptyMessage) {
+            emptyMessage.remove();
+        }
+
+        var link = document.createElement('a');
+        link.className = 'dropdown-item';
+        link.dataset.notificationId = notification.id;
+        link.href = notificationShowUrl.replace('__notification_id__', encodeURIComponent(notification.id));
+        link.textContent = 'Ficheiro: ' + filename + ' | Data do carregamento: ' + date;
+        notificationList.prepend(link);
+    }
+
+    async function refreshNotifications() {
+        if (polling) {
+            return;
+        }
+
+        polling = true;
+        try {
+            var response = await fetch(notificationUrl, {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin'
+            });
+            if (!response.ok) {
+                throw new Error('Não foi possível consultar as notificações.');
+            }
+
+            var notifications = await response.json();
+            if (!Array.isArray(notifications)) {
+                throw new Error('Resposta inválida ao consultar as notificações.');
+            }
+
+            notificationCount.textContent = notifications.length;
+            notificationCount.style.display = notifications.length ? '' : 'none';
+
+            notifications.forEach(function (notification) {
+                if (seenNotificationIds.has(notification.id)) {
+                    return;
+                }
+
+                seenNotificationIds.add(notification.id);
+                if (notification.data && notification.data.tipo === 'processar_cadastro') {
+                    showProcessNotification(notification);
+                }
+            });
+        } catch (error) {
+            console.error(error);
+        } finally {
+            polling = false;
+        }
+    }
+
+    window.setInterval(refreshNotifications, 5000);
+})();
+@endauth
 </script>
 
 
 
 <style>
+    .process-notification-toast {
+        position: fixed;
+        right: 1.25rem;
+        bottom: 1.25rem;
+        z-index: 2000;
+        max-width: min(28rem, calc(100vw - 2.5rem));
+        padding: 1rem 1.25rem;
+        border-left: 4px solid #28a745;
+        border-radius: 0.35rem;
+        background: #fff;
+        color: #212529;
+        box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.2);
+    }
+
 
     /* Força cor visível nas notificações */
 .dropdown-menu .dropdown-item {

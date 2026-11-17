@@ -433,19 +433,51 @@
             <ul class="navbar-nav ml-auto">
                 <!-- Notifications Dropdown -->
                 <li class="nav-item dropdown">
-                    <a class="nav-link" data-toggle="dropdown" href="#">
+                    <a class="nav-link position-relative" data-toggle="dropdown" href="#"
+                       aria-label="Notificações">
                         <i class="far fa-bell"></i>
-                        <span class="badge badge-warning navbar-badge">3</span>
+                        @auth
+                            @php
+                                $notificacoesNaoLidas = auth()->user()->unreadNotifications;
+                            @endphp
+                            <span id="notification-count" class="badge badge-danger navbar-badge"
+                                  style="{{ $notificacoesNaoLidas->isEmpty() ? 'display:none;' : '' }}">
+                                {{ $notificacoesNaoLidas->count() }}
+                            </span>
+                        @endauth
                     </a>
                     <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
-                        <span class="dropdown-item dropdown-header">3 Notificações</span>
-                        <div class="dropdown-divider"></div>
-                        <a href="#" class="dropdown-item">
-                            <i class="fas fa-envelope mr-2"></i> Nova mensagem
-                            <span class="float-right text-muted text-sm">3 min</span>
+                        <span class="dropdown-item dropdown-header" id="notification-header">
+                            Notificações
+                        </span>
+                        <div id="unread-notifications-list">
+                            @auth
+                                @forelse ($notificacoesNaoLidas as $notification)
+                                    <a href="{{ route('BDNotificao.show', $notification->id) }}"
+                                       class="dropdown-item" data-notification-id="{{ $notification->id }}">
+                                        <i class="fas fa-bell mr-2"></i>
+                                        @if(($notification->data['tipo'] ?? null) === 'processar_cadastro')
+                                            <span>Ficheiro: {{ $notification->data['detalhes']['ficheiro'] ?? '—' }}</span>
+                                            <span class="d-block text-muted text-sm">
+                                                Data do carregamento: {{ $notification->data['detalhes']['data_carregamento'] ?? '—' }}
+                                            </span>
+                                        @else
+                                            {{ $notification->data['titulo'] ?? 'Nova notificação' }}
+                                            <span class="d-block text-muted text-sm">
+                                                {{ $notification->data['mensagem'] ?? '' }}
+                                            </span>
+                                        @endif
+                                    </a>
+                                @empty
+                                    <span class="dropdown-item text-muted" id="no-unread-notifications">
+                                        Sem novas notificações
+                                    </span>
+                                @endforelse
+                            @endauth
+                        </div>
+                        <a href="{{ route('BDNotificao.index') }}" class="dropdown-item dropdown-footer">
+                            Ver todas as notificações
                         </a>
-                        <div class="dropdown-divider"></div>
-                        <a href="#" class="dropdown-item dropdown-footer">Ver todas</a>
                     </div>
                 </li>
 
@@ -473,6 +505,8 @@
                 </li>
             </ul>
         </nav>
+        <div id="process-notification-toast" class="process-notification-toast"
+             role="status" aria-live="polite" hidden></div>
 
         <!-- Sidebar -->
         <aside class="main-sidebar elevation-2">
@@ -642,7 +676,130 @@
                 fileNameDisplay.style.color = '#555';
             }
         });
+
+        @auth
+        (function() {
+            const seenNotificationIds = new Set(@json($notificacoesNaoLidas->pluck('id')->values()));
+            const notificationCount = document.getElementById('notification-count');
+            const notificationHeader = document.getElementById('notification-header');
+            const notificationList = document.getElementById('unread-notifications-list');
+            const toast = document.getElementById('process-notification-toast');
+            const notificationUrl = @json(route('notificacoes.nao-lidas'));
+            const notificationShowUrl = @json(route('BDNotificao.show', ['BDNotificao' => '__notification_id__']));
+            let polling = false;
+            let toastTimer;
+
+            function showProcessNotification(notification) {
+                const data = notification.data || {};
+                const details = data.detalhes || {};
+                const filename = details.ficheiro || '—';
+                const date = details.data_carregamento || '—';
+                const message = 'Ficheiro: ' + filename + ' | Data do carregamento: ' + date;
+
+                toast.textContent = message;
+                toast.hidden = false;
+                window.clearTimeout(toastTimer);
+                toastTimer = window.setTimeout(function() {
+                    toast.hidden = true;
+                }, 10000);
+
+                const emptyMessage = document.getElementById('no-unread-notifications');
+                if (emptyMessage) {
+                    emptyMessage.remove();
+                }
+
+                const link = document.createElement('a');
+                link.href = notificationShowUrl.replace(
+                    '__notification_id__',
+                    encodeURIComponent(notification.id)
+                );
+                link.className = 'dropdown-item';
+                link.dataset.notificationId = notification.id;
+
+                const icon = document.createElement('i');
+                icon.className = 'fas fa-bell mr-2';
+                link.appendChild(icon);
+                link.appendChild(document.createTextNode('Ficheiro: ' + filename));
+
+                const description = document.createElement('span');
+                description.className = 'd-block text-muted text-sm';
+                description.textContent = 'Data do carregamento: ' + date;
+                link.appendChild(description);
+                notificationList.prepend(link);
+            }
+
+            async function refreshNotifications() {
+                if (polling) {
+                    return;
+                }
+
+                polling = true;
+                try {
+                    const response = await fetch(notificationUrl, {
+                        headers: { 'Accept': 'application/json' },
+                        credentials: 'same-origin'
+                    });
+                    if (!response.ok) {
+                        throw new Error('Não foi possível consultar as notificações.');
+                    }
+
+                    const notifications = await response.json();
+                    if (!Array.isArray(notifications)) {
+                        throw new Error('Resposta inválida ao consultar as notificações.');
+                    }
+
+                    notificationCount.textContent = notifications.length;
+                    notificationCount.style.display = notifications.length ? '' : 'none';
+                    notificationHeader.textContent = notifications.length
+                        ? notifications.length + ' Notificação(ões)'
+                        : 'Notificações';
+
+                    notifications.forEach(function(notification) {
+                        if (seenNotificationIds.has(notification.id)) {
+                            return;
+                        }
+
+                        seenNotificationIds.add(notification.id);
+                        if (notification.data && notification.data.tipo === 'processar_cadastro') {
+                            showProcessNotification(notification);
+                        }
+                    });
+
+                    if (notifications.length === 0 && !document.getElementById('no-unread-notifications')) {
+                        const emptyMessage = document.createElement('span');
+                        emptyMessage.id = 'no-unread-notifications';
+                        emptyMessage.className = 'dropdown-item text-muted';
+                        emptyMessage.textContent = 'Sem novas notificações';
+                        notificationList.appendChild(emptyMessage);
+                    }
+                } catch (error) {
+                    console.error(error);
+                } finally {
+                    polling = false;
+                }
+            }
+
+            refreshNotifications();
+            window.setInterval(refreshNotifications, 5000);
+        })();
+        @endauth
     </script>
+
+    <style>
+        .process-notification-toast {
+            position: fixed;
+            top: 4.5rem;
+            right: 1.25rem;
+            z-index: 2000;
+            max-width: min(28rem, calc(100vw - 2.5rem));
+            padding: 1rem 1.25rem;
+            border-left: 4px solid #28a745;
+            border-radius: 0.35rem;
+            background: #fff;
+            color: #212529;
+            box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.2);
+        }
+    </style>
 
     @stack('script')
     @stack('scripts')

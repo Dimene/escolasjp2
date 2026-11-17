@@ -49,11 +49,11 @@ class User extends Authenticatable
     ];
 
 
-    public function __construct(array $attributes = [])
-    {
-        parent::__construct($attributes);
-        $this->setConnection(config('database.default'));
-    }
+    // public function __construct(array $attributes = [])
+    // {
+    //     parent::__construct($attributes);
+    //     $this->setConnection(config('database.default'));
+    // }
 
 
     public function roles() {

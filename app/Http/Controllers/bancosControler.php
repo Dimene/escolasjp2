@@ -1,10 +1,11 @@
 <?php
 
 namespace App\Http\Controllers;
-
+  use Illuminate\Support\Str;
 use App\Helpers\ReferenciaBIMHelper;
 use App\Http\Controllers\registoAcademico\alunosController;
 use App\Http\Controllers\registoAcademico\MensalidadesController;
+use App\Jobs\ProcessarCadastroFile;
 use App\Models\Admin\tranferencias_disistencias;
 use App\Models\banco;
 use App\Models\entidade;
@@ -249,154 +250,41 @@ $entidade=banco::where("id",$request->Entidade)->first();
         compact('alunos', 'entidade')
     );
 }
-
-
-public function uplodefileCadastrofile(Request $request)
-{
-    if (!$request->hasFile('file')) {
-        return response()->json(['erro' => 'Ficheiro não enviado'], 400);
-    }
-
-    $file = $request->file('file');
-    $linhas = file($file->getRealPath());
-    // dd($linhas);
-
-    $dados = collect($this->fileCollect($linhas));
-
-
-
-// dd($dados);
-
-//   $relatorioRefer=collect();
-
-    $ids = $dados->pluck("codigo_ac")->unique();
-
-    foreach ($ids as $id) {
-
-        $grupo = $dados->where("codigo_ac", $id);
-
-
-
-        $referencias = $grupo->pluck("referencia")->toArray();
-        $entidades   = $grupo->pluck("Entidade")->toArray();
-
-
-
-        $registos = DB::table("referenciasbancariasview")
-            ->where("codigo_AC", $id)
-            ->whereIn("Entidade", $entidades)
-            ->whereIn("referencia", $referencias)
-            ->get();
-            
-            
-
-        if ($registos->isEmpty()) continue;
-
-        $ano = $registos->first()->anolectivo_id ?? null;
-
-        // 🔥 pega último talão
-        // $ultimo = DB::table('relatoriograficoview')
-        //     ->whereIn('Estado', ['Pago', 'activo'])
-        //     ->whereNotNull('Ntalao')
-        //     ->where('anolectivo_id', $ano)
-        //     ->max('Ntalao');
-
-
-
-
-// dd( $registos);
-
-$select =DB::table("metodo_pagamento")->where('tipo',$registos[0]->Banco_id)->first();
-         $ultimo= $this->talao($select->id ,$ano);
-
-
-
-        $sequencia = $ultimo ? (int)$ultimo + 1 : 1;
- $talaoNumero = str_pad($sequencia++, 6, '0', STR_PAD_LEFT);
-        foreach ($registos as $ref) {
-
-            // 🔥 gera talão único por registo
-
-//   $relatorioRefer->push($ref);
-            // multa
-            $multaflag = (int)$ref->multaflag;
-            $multa = 0;
-
-            if ($multaflag === 1) {
-                $multa = $ref->valorDescricao * ($ref->multa / 100);
-            }
-
-            // banco
-            $banco = banco::where("Entidade", $ref->Entidade)->first();
-
-            if (!$banco) continue;
-
-            // método pagamento
-            $metodo = DB::table("metodo_pagamento")
-                ->where("tipo", $banco->id)
-                ->first();
-
-            if (!$metodo) continue;
-
-
-            $dataref=  $grupo->where('referencia', $ref->referencia)->first()["datadeposito"];
-
-
-
-if($ref->tipo>2){
-
-
- outros_pagamentos::onlyTrashed()
-    ->where("aluno_classe_id", $ref->id)
-    ->where("mes_id", $ref->mes_id)
-    ->where("tipo_pagamento_id", $ref->tipo_pagamento_id)
-    ->restore();
-            outros_pagamentos::where("aluno_classe_id", $ref->id)
-                ->where("mes_id", $ref->mes_id)
-                ->where("tipo_pagamento_id", $ref->tipo_pagamento_id)
-                ->update([
-                    "Estado" => "Pago",
-                    "metodo_pagamento_id" => $metodo->id,
-                    "usuario_Atualizou" => auth()->id(),
-                    "usuario_registou" => auth()->id(),
-                     "data_pagamento" => $dataref,
-                    "referencia" => $ref->referencia,
-                    "multaActiva" => $multaflag,
-                    "Multa" => $multa,
-                    "Ntalao" => $talaoNumero
-                ]);
-}else{
-
-
-   
-   tranferencias_disistencias::where('aluno_classe_id', $ref->id)->forceDelete();
-     
-//   dd($ref);
-
-//    $referencias->where("referencias")
-     alunoClasse::where("id",$ref->id)->update(["estado"=>"activo",
-    "referencia"=>$ref->referencia,
-    "codigo_AC"=>$ref->codigo_AC,
-    "Multa"=>$multa,
-    "data_matricula" =>$dataref,
-     "Ntalao" => $talaoNumero,
-     "usuario_registou" => auth()->id(),
-     "metodo_pagamento" => $metodo->id,
-    ]);
-    
-
-    
-}
-
+ public function uplodefileCadastrofile(Request $request)
+    {
+        if (!$request->hasFile('file')) {
+            return response()->json(['erro' => 'Ficheiro não enviado'], 400);
         }
+
+$config= DB::table('config')->first();
+$folder = Str::slug($config->NomePasta);
+
+$file = $request->file('file');
+
+$nomeOriginal = $file->getClientOriginalName();
+
+$nomeFicheiro =$nomeOriginal;
+
+$path = $file->storeAs(
+    "temp_cadastros/{$folder}",
+    $nomeFicheiro,
+    'local'
+);
+
+ProcessarCadastroFile::dispatch(
+    $path,
+    $nomeFicheiro,
+    DB::connection('tenant')->getDatabaseName(),
+    (int) auth()->user()->id,
+    now()->toIso8601String()
+);
+
+        return response()->json([
+            'status' => 'ok',
+            'message' => 'Ficheiro carregado e enviado para processamento. Será notificado quando terminar.',
+        ]);
+
     }
-
-
-//   $relatorioRefer->pus($ref);
-    // dd($relatorioRefer);
-
-    return response()->json(['status' => 'ok']);
-}
 
 
     public function alunoReferencias(Request $request){
@@ -775,55 +663,70 @@ public function talao($metodo, $ano)
 
 
 
-    public function fileCollect($linhas){
+public function fileCollect($linhas)
+{
+    $dados = [];
 
-       $dados=[];
-         // Entidade na primeira linha
+    if (empty($linhas)) {
+        return $dados;
+    }
+
+    // Entidade e data do documento na primeira linha
     $entidade = trim(substr($linhas[0], 1, 5));
-    $datadoDocumeto = trim(substr($linhas[0], 6, 8));
-    $datadoDocumeto=Carbon::createFromFormat('dmY', $datadoDocumeto)->format('Y-m-d');
+
+    $dataDocumentoRaw = trim(substr($linhas[0], 6, 8));
+
+    try {
+        $dataDocumento = Carbon::createFromFormat(
+            '!dmY',
+            $dataDocumentoRaw
+        )->format('Y-m-d');
+    } catch (\Throwable $e) {
+        throw new \Exception('Data do documento inválida: '.$dataDocumentoRaw);
+    }
+
+    $totalLinhas = count($linhas);
 
     foreach ($linhas as $key => $linhaItem) {
 
-    if($key!=0&&$key<(count($linhas)-1)){
-        $linhaItem = trim($linhaItem);
-
-        // ignorar linhas vazias ou resumo
-        if ($linhaItem == '' || strlen($linhaItem) < 20) {
+        // Ignorar cabeçalho e última linha (resumo)
+        if ($key === 0 || $key >= ($totalLinhas - 1)) {
             continue;
         }
 
-        $referencia = substr($linhaItem, 1, 11);
-        $codigoAluno = substr($linhaItem, 2, 6);
+        $linhaItem = trim($linhaItem);
 
-        // data (AJUSTAR conforme teu padrão real)
-       // $dataRaw = str_split($linhaItem); // exemplo ddmmyyyy
-        $dataRaw = substr($linhaItem,44,8); // exemplo ddmmyyyy
+        if ($linhaItem === '' || strlen($linhaItem) < 52) {
+            continue;
+        }
 
- $dataRaw=Carbon::createFromFormat('dmY', $dataRaw)->format('Y-m-d');
+        $referencia = trim(substr($linhaItem, 1, 11));
 
+        $codigoAluno = trim(substr($linhaItem, 2, 6));
 
+        $dataRaw = trim(substr($linhaItem, 44, 8));
 
-
+        // Validar data
+        try {
+            $dataDeposito = Carbon::createFromFormat(
+                '!dmY',
+                $dataRaw
+            )->format('Y-m-d');
+        } catch (\Throwable $e) {
+            continue;
+        }
 
         $dados[] = [
-            "Entidade" => $entidade,
-            "referencia" => $referencia,
-            "datadeposito" => $dataRaw,
-            "datadoDocumeto" => $datadoDocumeto,
-            "codigo_ac"=>  $codigoAluno
+            'Entidade' => $entidade,
+            'referencia' => $referencia,
+            'datadeposito' => $dataDeposito,
+            'datadoDocumeto' => $dataDocumento,
+            'codigo_ac' => $codigoAluno
         ];
     }
 
-
-
-    }
-
-
-
     return $dados;
-
-    }
+}
 
 
 

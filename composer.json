@@ -23,7 +23,8 @@
         "spatie/browsershot": "^3.61",
         "spipu/html2pdf": "^5.3",
         "stancl/tenancy": "^3.8",
-        "twilio/sdk": "^8.0"
+        "twilio/sdk": "^8.0",
+        "webklex/laravel-imap": "^6.2"
     },
     "require-dev": {
         "fakerphp/faker": "^1.9.1",

@@ -646,8 +646,9 @@
                         <span class="val">{{ $metodo->banco?->Entidade ?? '—' }}</span>
                     </div>
                 @endif
+                {{-- {{ dd($dadoscolect) }} --}}
 
-                @if(count($dadoscolect->unique('referencia'))==1)
+                @if(count($dadoscolect->where("referencia","!=",null)->unique('referencia'))==1)
                     <div class="campo">
                         <span class="lbl">Referência</span>
                         <span class="val">{{ $primeira['referencia'] ?? '—' }}</span>

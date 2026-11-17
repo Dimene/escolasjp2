@@ -629,7 +629,12 @@ if (
             $totalApagar += $valorMulta;
         }
 
-        $metodo = metodo_pagamento::with('banco')->findOrFail($validated['tipopagamento']);
+        //  $metodo = DB::table('metodo_pagamento')->where('id', $validated['tipopagamento'])->first();
+
+
+
+        $metodo = metodo_pagamento::with('banco')->where('id',$validated['tipopagamento'])->first();
+        
         $referenciaPagamento = $validated['Referencia'] ?? null;
         $talaoNumero = $this->talao($metodo->id, $validated['anolectivo']);
 
@@ -683,6 +688,8 @@ if (
             }
 
             $this->registar_pagamentos($matricula->id, $parcelas->all());
+
+            
             $this->setpagamentos(
                 $matricula,
                 $mesesSelecionados ?: null,
@@ -691,6 +698,21 @@ if (
                 $referenciaPagamento,
                 $talaoNumero
             );
+
+
+
+              if ($metodo->tipo > 0) {
+               
+                $requestDADOS = new Request;
+                $requestDADOS->merge([
+                    'Tiposaida' => 101,
+                    'idAluno' => $matricula->id]);
+
+               
+
+                $this->saidaTran($requestDADOS);
+            }
+
 
             return $matricula;
         });
@@ -883,7 +905,7 @@ if (
 
     //  dd($table,$tipoPagamento,$ano,$classe,$ano,$multa,);
 
-        $estado = 'activo';
+        $estado = 'Activo';
 
         //   dd($metodo);
         if ($metodo->tipo > 0) {
@@ -894,6 +916,7 @@ if (
         if ($multa == 0) {
             $multaActiva = 0;
         }
+        // dd($metodo,$estado );
 
         //  dd($aluno, $classe, $ano, $refe, $metodo,$tipoPagamento, $multa);
         $dados = alunoClasse::updateOrCreate(
@@ -1979,13 +2002,14 @@ return view("registoAcademico.pagamento-lista",compact('tabelavalores'));
 
 
        $referenciaget = null;
-       if ($aluno->estado == 'pendente') {
+       if ($aluno->estado == 'Pendente') {
            $referenciaget = DB::table('referenciasbancarias')
                ->where('aluno_classe_id', $aluno->id)
                ->where('tipo_Pagamento_id', $aluno->tipo_Pagamento_id)
                ->where('flag', 1)
                ->first();
 
+            //    dd( $meses,  $referenciaget);
            if ($referenciaget) {
                $referencia = $referenciaget->referencia;
            }
@@ -2002,7 +2026,7 @@ $dadosMulta = collect();
         if ($meses != null) {
 
             foreach ($meses as $item) {
-
+// dd($meses);
 
                 $dado = json_decode($item);
                 $tabelavalores = DB::table('detalhestabelavaores')

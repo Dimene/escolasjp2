@@ -583,7 +583,14 @@ Route::get('Financas/Banco/referencas/alunoReferenciasPrint/{id}/{idtipo}/{mesid
 
     Route::post('/enviar/sms', [smsNotificacaoController::class, 'sendSms'])->name('sms.send');
     Route::post('/sms/receive', [smsNotificacaoController::class, 'receive'])->name('sms.receive');
-    Route::get('/sms/noticiacao',[smsNotificacaoController::class,'index'])->name('sms.dadosshow');;
+    Route::get('/sms/noticiacao',[smsNotificacaoController::class,'index'])->name('sms.dadosshow');
+    Route::get('/whatsapp', [smsNotificacaoController::class, 'whatsappIndex'])->name('whatsapp.index');
+    Route::post('/whatsapp/enviar', [smsNotificacaoController::class, 'enviarWhatsapp'])->name('whatsapp.send');
+    Route::get('/notificacoes', fn () => auth()->user()->unreadNotifications)
+        ->middleware('auth')
+        ->name('notificacoes.nao-lidas');
+    Route::post('/notificacoes/{id}/lida', fn ($id) => auth()->user()->notifications()->findOrFail($id)->markAsRead())
+        ->middleware('auth');
 
 
     Route::resource("BDNotificao",NotificacaoController::class);

@@ -454,13 +454,13 @@
                 },
                 success: function(response) {
                     $('#progressUpload .progress-bar').css('width', '100%');
-                    var mensagem = response.message || 'Referências importadas com sucesso.';
+                    var mensagem = response.message || 'Ficheiro enviado para processamento. Será notificado quando terminar.';
                     $('#uploadStatus').empty().append(
-                        $('<span>', { class: 'text-success' })
-                            .append($('<i>', { class: 'fa fa-check-circle' }))
+                        $('<span>', { class: 'text-info' })
+                            .append($('<i>', { class: 'fa fa-info-circle' }))
                             .append(document.createTextNode(' ' + mensagem))
                     );
-                    Swal.fire('Sucesso!', mensagem, 'success');
+                    Swal.fire('Processamento iniciado', mensagem, 'info');
 
                     setTimeout(function() {
                         $('#modalUploadAlunos').modal('hide');
@@ -468,9 +468,6 @@
                         $('.custom-file-label').text('Escolher arquivo...');
                         $('#progressUpload').addClass('d-none');
                         $('#btnUpload').prop('disabled', false).html('<i class="fa fa-upload"></i> Importar');
-                        if (typeof consultarReferencias === 'function') {
-                            consultarReferencias();
-                        }
                     }, 2000);
                 },
                 error: function(xhr) {
