@@ -605,7 +605,7 @@ Route::prefix('mpesa/test')->group(function () {
 
 
 
-;
+
 
 // Rota para alternar o estado do menu
 Route::post('/toggle-menu-state', [MenuController::class, 'toggleState'])->name('toggle.menu.state');
