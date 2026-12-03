@@ -512,6 +512,8 @@ if (
     //
     public function atrualizacaoMatricula($id, Request $request)
     {
+
+  
         if (! auth()->user()->can('Efetuar-MATRICULA INTERNOS')) {
             abort(403, 'Não tem permissão para atualizar matrículas.');
         }

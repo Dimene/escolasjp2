@@ -12,8 +12,6 @@
     $statusTexto = $aluno->TIPOSAIDAa ?: 'ATIVO';
     $tipoAluno = $aluno->Tipo == 'B' ? 'Bolseiro' : 'Normal';
     $tipoBadgeClass = $aluno->Tipo == 'B' ? 'bg-warning text-dark' : 'bg-primary';
-
-    // dd($dadosMes);
 @endphp
 
 <!DOCTYPE html>
@@ -25,148 +23,127 @@
     <title>Perfil do Aluno - {{ $aluno->nome }}</title>
     <meta name="description" content="Perfil completo do aluno {{ $aluno->nome }}">
 
-    <!-- CDN com fallback -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
         integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="{{ asset('perfilView/assets/css/styles.min.css') }}">
 
     <style>
-
         /* Popup PDF */
-.pdf-popup {
-  display: none;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.8);
-  z-index: 9999;
-  animation: fadeIn 0.3s ease;
-}
+        .pdf-popup {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 9999;
+            animation: fadeIn 0.3s ease;
+        }
 
-.pdf-popup-content {
-  position: relative;
-  margin: 2% auto;
-  width: 90%;
-  height: 90%;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 5px 30px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
-  animation: slideIn 0.3s ease;
-}
+        .pdf-popup-content {
+            position: relative;
+            margin: 2% auto;
+            width: 90%;
+            height: 90%;
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 5px 30px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            animation: slideIn 0.3s ease;
+        }
 
-.pdf-close-btn {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 10000;
-  background: #dc3545;
-  color: #fff;
-  border: none;
-  padding: 8px 15px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background 0.3s;
-}
+        .pdf-close-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 10000;
+            background: #dc3545;
+            color: #fff;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
 
-.pdf-close-btn:hover {
-  background: #c82333;
-}
+        .pdf-close-btn:hover {
+            background: #c82333;
+        }
 
-.pdf-controls {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  z-index: 10000;
-  display: flex;
-  gap: 10px;
-}
+        .pdf-controls {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 10000;
+            display: flex;
+            gap: 10px;
+        }
 
-.pdf-control-btn {
-  background: #007bff;
-  color: #fff;
-  border: none;
-  padding: 8px 15px;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background 0.3s;
-}
+        .pdf-control-btn {
+            background: #007bff;
+            color: #fff;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
 
-.pdf-control-btn:hover {
-  background: #0056b3;
-}
+        .pdf-control-btn:hover {
+            background: #0056b3;
+        }
 
-.pdf-container {
-  width: 100%;
-  height: 100%;
-  padding: 60px 20px 20px 20px;
-}
+        .pdf-container {
+            width: 100%;
+            height: 100%;
+            padding: 60px 20px 20px 20px;
+        }
 
-#pdfFrame {
-  width: 100%;
-  height: 100%;
-  border: none;
-  border-radius: 4px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
+        #pdfFrame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 4px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
 
-.pdf-loading {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  z-index: 100;
-}
+        .pdf-loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 100;
+        }
 
-.pdf-loading p {
-  margin-top: 15px;
-  color: #666;
-  font-size: 16px;
-}
+        .pdf-loading p {
+            margin-top: 15px;
+            color: #666;
+            font-size: 16px;
+        }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
 
-@keyframes slideIn {
-  from { transform: translateY(-30px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
+        @keyframes slideIn {
+            from { transform: translateY(-30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
 
-/* Para impressão do popup */
-@media print {
-  .pdf-popup {
-    position: static;
-    background: #fff;
-  }
+        @media print {
+            .pdf-popup { position: static; background: #fff; }
+            .pdf-popup-content { margin: 0; width: 100%; height: 100%; box-shadow: none; }
+            .pdf-close-btn, .pdf-controls { display: none !important; }
+            .pdf-container { padding: 0; }
+            #pdfFrame { box-shadow: none; }
+        }
 
-  .pdf-popup-content {
-    margin: 0;
-    width: 100%;
-    height: 100%;
-    box-shadow: none;
-  }
-
-  .pdf-close-btn,
-  .pdf-controls {
-    display: none !important;
-  }
-
-  .pdf-container {
-    padding: 0;
-  }
-
-  #pdfFrame {
-    box-shadow: none;
-  }
-}
         :root {
             --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             --secondary-gradient: linear-gradient(135deg, #4f6df5, #8a2be2);
@@ -176,7 +153,6 @@
             --transition-speed: 0.3s ease;
         }
 
-        /* ===== BASE & TYPOGRAPHY ===== */
         body {
             font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
@@ -184,565 +160,193 @@
             padding: 20px 0;
         }
 
-        /* ===== LAYOUT COM FOTO FLUTUANTE ===== */
-        .foto-flutuante {
-            position: sticky;
-            top: 20px;
-            z-index: 100;
-        }
-
-        .conteudo-principal {
-            padding-left: 5px;
-        }
+        .foto-flutuante { position: sticky; top: 20px; z-index: 100; }
+        .conteudo-principal { padding-left: 5px; }
 
         @media (max-width: 992px) {
-            .foto-flutuante {
-                position: static;
-                margin-bottom: 10px;
-            }
-
-            .conteudo-principal {
-                padding-left: 0;
-            }
+            .foto-flutuante { position: static; margin-bottom: 10px; }
+            .conteudo-principal { padding-left: 0; }
         }
 
-        /* ===== ESTILOS DA FOTO ===== */
         .avatar-container {
-            width: 200px;
-            height: 200px;
-            margin: 0 auto;
-            position: relative;
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: var(--card-shadow);
-            border: 5px solid white;
-            background: var(--primary-gradient);
+            width: 200px; height: 200px; margin: 0 auto; position: relative;
+            border-radius: 15px; overflow: hidden; box-shadow: var(--card-shadow);
+            border: 5px solid white; background: var(--primary-gradient);
             transition: transform var(--transition-speed);
         }
-
-        .avatar-container:hover {
-            transform: translateY(-5px);
-        }
-
-        .avatar-img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform var(--transition-speed);
-        }
-
-        .avatar-container:hover .avatar-img {
-            transform: scale(1.05);
-        }
-
+        .avatar-container:hover { transform: translateY(-5px); }
+        .avatar-img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--transition-speed); }
+        .avatar-container:hover .avatar-img { transform: scale(1.05); }
         .avatar-overlay {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: rgba(0, 0, 0, 0.85);
-            color: white;
-            padding: 15px;
-            text-align: center;
-            transform: translateY(100%);
-            transition: transform var(--transition-speed);
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: rgba(0, 0, 0, 0.85); color: white; padding: 15px; text-align: center;
+            transform: translateY(100%); transition: transform var(--transition-speed);
             backdrop-filter: blur(5px);
         }
+        .avatar-container:hover .avatar-overlay { transform: translateY(0); }
+        .avatar-id { font-size: 0.85rem; opacity: 0.9; font-weight: 300; }
 
-        .avatar-container:hover .avatar-overlay {
-            transform: translateY(0);
-        }
-
-        .avatar-id {
-            font-size: 0.85rem;
-            opacity: 0.9;
-            font-weight: 300;
-        }
-
-        /* ===== STATUS DO ALUNO ===== */
         .status-badge {
-            position: absolute;
-            top: 15px;
-            right: 15px;
-            padding: 8px 15px;
-            border-radius: 20px;
-            font-size: 0.75rem;
-            font-weight: 500;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            z-index: 10;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-            border: 2px solid white;
+            position: absolute; top: 15px; right: 15px; padding: 8px 15px;
+            border-radius: 20px; font-size: 0.75rem; font-weight: 500;
+            text-transform: uppercase; letter-spacing: 1px; z-index: 10;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2); border: 2px solid white;
         }
+        .status-ativo { background: var(--success-gradient); color: white; }
+        .status-inativo { background: var(--danger-gradient); color: white; }
 
-        .status-ativo {
-            background: var(--success-gradient);
-            color: white;
-        }
-
-        .status-inativo {
-            background: var(--danger-gradient);
-            color: white;
-        }
-
-        /* ===== ABAS ESTILIZADAS ===== */
-        .nav-tabs {
-            border-bottom: 2px solid #dee2e6;
-            gap: 5px;
-        }
-
+        .nav-tabs { border-bottom: 2px solid #dee2e6; gap: 5px; }
         .nav-tabs .nav-link {
-            color: #6c757d;
-            font-weight: 500;
-            border: none;
-            padding: 12px 24px;
-            border-radius: 10px 10px 0 0;
-            transition: all var(--transition-speed);
-            position: relative;
-            background: rgba(255, 255, 255, 0.7);
-            backdrop-filter: blur(10px);
+            color: #6c757d; font-weight: 500; border: none; padding: 12px 24px;
+            border-radius: 10px 10px 0 0; transition: all var(--transition-speed);
+            position: relative; background: rgba(255, 255, 255, 0.7); backdrop-filter: blur(10px);
         }
-
-        .nav-tabs .nav-link:hover {
-            color: #495057;
-            background: rgba(248, 249, 250, 0.9);
-            transform: translateY(-2px);
-        }
-
-        .nav-tabs .nav-link.active {
-            color: #0d6efd;
-            background: white;
-            font-weight: 600;
-            box-shadow: 0 -4px 10px rgba(13, 110, 253, 0.1);
-        }
-
+        .nav-tabs .nav-link:hover { color: #495057; background: rgba(248, 249, 250, 0.9); transform: translateY(-2px); }
+        .nav-tabs .nav-link.active { color: #0d6efd; background: white; font-weight: 600; box-shadow: 0 -4px 10px rgba(13, 110, 253, 0.1); }
         .nav-tabs .nav-link.active::before {
-            content: '';
-            position: absolute;
-            bottom: -2px;
-            left: 0;
-            width: 100%;
-            height: 3px;
-            background: var(--secondary-gradient);
-            border-radius: 2px 2px 0 0;
+            content: ''; position: absolute; bottom: -2px; left: 0; width: 100%; height: 3px;
+            background: var(--secondary-gradient); border-radius: 2px 2px 0 0;
         }
 
-        /* ===== CONTEÚDO DAS ABAS ===== */
         .tab-content {
-            background: white;
-            border-radius: 0 0 15px 15px;
-            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08);
-            padding: 30px;
-            min-height: 400px;
-            backdrop-filter: blur(10px);
+            background: white; border-radius: 0 0 15px 15px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.08); padding: 30px;
+            min-height: 400px; backdrop-filter: blur(10px);
         }
 
         .info-card {
             background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
-            border: none;
-            border-radius: 15px;
-            margin-bottom: 25px;
-            transition: all var(--transition-speed);
-            overflow: hidden;
-            height: 100%;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            border: none; border-radius: 15px; margin-bottom: 25px;
+            transition: all var(--transition-speed); overflow: hidden;
+            height: 100%; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
         }
-
-        .info-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
-        }
-
+        .info-card:hover { transform: translateY(-5px); box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1); }
         .info-card .card-header {
-            background: var(--secondary-gradient);
-            color: white;
-            border: none;
-            font-weight: 600;
-            padding: 18px 25px;
-            border-radius: 15px 15px 0 0 !important;
-            font-size: 1rem;
+            background: var(--secondary-gradient); color: white; border: none;
+            font-weight: 600; padding: 18px 25px; border-radius: 15px 15px 0 0 !important; font-size: 1rem;
         }
-
-        .info-card .card-body {
-            padding: 25px;
-        }
+        .info-card .card-body { padding: 25px; }
 
         .info-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 14px 0;
-            border-bottom: 1px dashed #e9ecef;
-            transition: background-color 0.2s;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 14px 0; border-bottom: 1px dashed #e9ecef; transition: background-color 0.2s;
         }
+        .info-item:hover { background-color: rgba(0, 0, 0, 0.02); border-radius: 8px; padding-left: 10px; padding-right: 10px; }
+        .info-item:last-child { border-bottom: none; }
+        .info-label { color: #495057; font-weight: 500; display: flex; align-items: center; font-size: 0.9rem; }
+        .info-label i { margin-right: 12px; color: #4f6df5; width: 20px; text-align: center; }
+        .info-value { color: #212529; font-weight: 600; text-align: right; font-size: 0.95rem; max-width: 60%; word-break: break-word; }
 
-        .info-item:hover {
-            background-color: rgba(0, 0, 0, 0.02);
-            border-radius: 8px;
-            padding-left: 10px;
-            padding-right: 10px;
-        }
+        .badge-status { padding: 6px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 500; letter-spacing: 0.5px; }
+        .badge-pago { background: var(--success-gradient); color: white; }
+        .badge-pendente { background: var(--danger-gradient); color: white; }
 
-        .info-item:last-child {
-            border-bottom: none;
-        }
-
-        .info-label {
-            color: #495057;
-            font-weight: 500;
-            display: flex;
-            align-items: center;
-            font-size: 0.9rem;
-        }
-
-        .info-label i {
-            margin-right: 12px;
-            color: #4f6df5;
-            width: 20px;
-            text-align: center;
-        }
-
-        .info-value {
-            color: #212529;
-            font-weight: 600;
-            text-align: right;
-            font-size: 0.95rem;
-            max-width: 60%;
-            word-break: break-word;
-        }
-
-        /* ===== BADGES ===== */
-        .badge-status {
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-size: 0.8rem;
-            font-weight: 500;
-            letter-spacing: 0.5px;
-        }
-
-        .badge-pago {
-            background: var(--success-gradient);
-            color: white;
-        }
-
-        .badge-pendente {
-            background: var(--danger-gradient);
-            color: white;
-        }
-
-        /* ===== TABELA DE PAGAMENTOS ===== */
         .table-pagamentos {
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
-            border: 1px solid #dee2e6;
+            border-radius: 15px; overflow: hidden;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05); border: 1px solid #dee2e6;
         }
-
-        .table-pagamentos thead {
-            background: var(--secondary-gradient);
-            color: white;
-            font-weight: 500;
-        }
-
-        .table-pagamentos th {
-            padding: 18px 20px;
-            font-size: 0.95rem;
-            border: none;
-        }
-
-        .table-pagamentos tbody tr {
-            transition: all var(--transition-speed);
-            border-bottom: 1px solid #f1f3f4;
-        }
-
+        .table-pagamentos thead { background: var(--secondary-gradient); color: white; font-weight: 500; }
+        .table-pagamentos th { padding: 18px 20px; font-size: 0.95rem; border: none; }
+        .table-pagamentos tbody tr { transition: all var(--transition-speed); border-bottom: 1px solid #f1f3f4; }
         .table-pagamentos tbody tr:hover {
             background: linear-gradient(90deg, rgba(79, 109, 245, 0.05), rgba(138, 43, 226, 0.05));
             transform: translateX(8px);
         }
+        .table-pagamentos td { padding: 16px 20px; vertical-align: middle; }
 
-        .table-pagamentos td {
-            padding: 16px 20px;
-            vertical-align: middle;
-        }
-
-        /* ===== BOTÕES DE AÇÃO ===== */
-        .action-buttons {
-            margin-top: 50px;
-            padding-top: 25px;
-            border-top: 2px solid #e9ecef;
-        }
-
+        .action-buttons { margin-top: 50px; padding-top: 25px; border-top: 2px solid #e9ecef; }
         .btn-action {
-            padding: 14px 35px;
-            border-radius: 50px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            transition: all var(--transition-speed);
-            border: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 12px;
-            min-width: 200px;
-            font-size: 0.9rem;
-            position: relative;
-            overflow: hidden;
+            padding: 14px 35px; border-radius: 50px; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 1px;
+            transition: all var(--transition-speed); border: none;
+            display: inline-flex; align-items: center; justify-content: center;
+            gap: 12px; min-width: 200px; font-size: 0.9rem;
+            position: relative; overflow: hidden;
         }
-
         .btn-action::after {
-            content: '';
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 0;
-            height: 0;
-            background: rgba(255, 255, 255, 0.3);
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
+            content: ''; position: absolute; top: 50%; left: 50%;
+            width: 0; height: 0; background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%; transform: translate(-50%, -50%);
             transition: width 0.6s, height 0.6s;
         }
+        .btn-action:hover::after { width: 300px; height: 300px; }
 
-        .btn-action:hover::after {
-            width: 300px;
-            height: 300px;
-        }
+        .btn-print { background: var(--secondary-gradient); color: white; box-shadow: 0 8px 25px rgba(74, 108, 245, 0.3); }
+        .btn-print:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 12px 30px rgba(74, 108, 245, 0.4); }
+        .btn-data { background: linear-gradient(45deg, #36d1dc, #5b86e5); color: white; box-shadow: 0 8px 25px rgba(54, 209, 220, 0.3); }
+        .btn-data:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 12px 30px rgba(54, 209, 220, 0.4); }
 
-        .btn-print {
-            background: var(--secondary-gradient);
-            color: white;
-            box-shadow: 0 8px 25px rgba(74, 108, 245, 0.3);
-        }
-
-        .btn-print:hover {
-            transform: translateY(-3px) scale(1.05);
-            box-shadow: 0 12px 30px rgba(74, 108, 245, 0.4);
-        }
-
-        .btn-data {
-            background: linear-gradient(45deg, #36d1dc, #5b86e5);
-            color: white;
-            box-shadow: 0 8px 25px rgba(54, 209, 220, 0.3);
-        }
-
-        .btn-data:hover {
-            transform: translateY(-3px) scale(1.05);
-            box-shadow: 0 12px 30px rgba(54, 209, 220, 0.4);
-        }
-
-        /* ===== MODAIS ===== */
         .print-modal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.95);
-            z-index: 9999;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-            backdrop-filter: blur(5px);
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95); z-index: 9999; justify-content: center;
+            align-items: center; padding: 20px; backdrop-filter: blur(5px);
         }
-
         .print-content {
-            width: 95%;
-            max-width: 900px;
-            height: 90vh;
-            background: white;
-            border-radius: 20px;
-            overflow: hidden;
-            position: relative;
-            animation: modalSlideIn 0.4s ease-out;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 95%; max-width: 900px; height: 90vh; background: white;
+            border-radius: 20px; overflow: hidden; position: relative;
+            animation: modalSlideIn 0.4s ease-out; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
         }
-
         @keyframes modalSlideIn {
-            from {
-                opacity: 0;
-                transform: translateY(-50px) scale(0.9);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
+            from { opacity: 0; transform: translateY(-50px) scale(0.9); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
-
-        .print-iframe {
-            width: 100%;
-            height: 100%;
-            border: none;
-        }
-
-        .print-controls {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            display: flex;
-            gap: 10px;
-            z-index: 10000;
-        }
-
+        .print-iframe { width: 100%; height: 100%; border: none; }
+        .print-controls { position: absolute; top: 20px; right: 20px; display: flex; gap: 10px; z-index: 10000; }
         .print-btn {
-            background: white;
-            border: none;
-            width: 45px;
-            height: 45px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
+            background: white; border: none; width: 45px; height: 45px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-            transition: all var(--transition-speed);
-            font-size: 1.1rem;
-            color: #333;
+            transition: all var(--transition-speed); font-size: 1.1rem; color: #333;
         }
+        .print-btn:hover { transform: scale(1.15) rotate(90deg); box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3); }
 
-        .print-btn:hover {
-            transform: scale(1.15) rotate(90deg);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
-        }
-
-        /* ===== LOADING ===== */
         .print-loading {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.9);
-            z-index: 10001;
-            justify-content: center;
-            align-items: center;
-            flex-direction: column;
-            backdrop-filter: blur(10px);
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.9); z-index: 10001; justify-content: center;
+            align-items: center; flex-direction: column; backdrop-filter: blur(10px);
         }
-
         .loading-spinner {
-            width: 70px;
-            height: 70px;
-            border: 5px solid rgba(255, 255, 255, 0.1);
-            border-top: 5px solid #4f6df5;
-            border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin-bottom: 20px;
+            width: 70px; height: 70px; border: 5px solid rgba(255, 255, 255, 0.1);
+            border-top: 5px solid #4f6df5; border-radius: 50%;
+            animation: spin 1s linear infinite; margin-bottom: 20px;
         }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
 
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        /* ===== ANIMAÇÕES ===== */
-        .fade-in {
-            animation: fadeIn 0.6s ease-out forwards;
-        }
-
+        .fade-in { animation: fadeIn 0.6s ease-out forwards; }
         @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(30px) scale(0.95);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
+            from { opacity: 0; transform: translateY(30px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
         }
 
-        /* ===== RESPONSIVIDADE ===== */
         @media (max-width: 768px) {
-            .nav-tabs .nav-link {
-                padding: 10px 15px;
-                font-size: 0.85rem;
-            }
-
-            .tab-content {
-                padding: 20px;
-            }
-
-            .info-card .card-body {
-                padding: 15px;
-            }
-
-            .action-buttons {
-                display: flex;
-                flex-direction: column;
-                gap: 15px;
-            }
-
-            .btn-action {
-                min-width: 100%;
-                width: 100%;
-            }
-
-            .avatar-container {
-                width: 150px;
-                height: 150px;
-            }
+            .nav-tabs .nav-link { padding: 10px 15px; font-size: 0.85rem; }
+            .tab-content { padding: 20px; }
+            .info-card .card-body { padding: 15px; }
+            .action-buttons { display: flex; flex-direction: column; gap: 15px; }
+            .btn-action { min-width: 100%; width: 100%; }
+            .avatar-container { width: 150px; height: 150px; }
         }
-
         @media (max-width: 576px) {
-            .nav-tabs {
-                flex-wrap: nowrap;
-                overflow-x: auto;
-                padding-bottom: 5px;
-            }
-
-            .nav-tabs .nav-link {
-                white-space: nowrap;
-            }
-
-            .table-responsive {
-                font-size: 0.85rem;
-            }
+            .nav-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 5px; }
+            .nav-tabs .nav-link { white-space: nowrap; }
+            .table-responsive { font-size: 0.85rem; }
         }
 
-        /* ===== UTILIDADES ===== */
         .text-truncate-2 {
-            display: -webkit-box;
-            -webkit-line-clamp: 2;
-            -webkit-box-orient: vertical;
-            overflow: hidden;
+            display: -webkit-box; -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical; overflow: hidden;
         }
+        .cursor-pointer { cursor: pointer; }
+        .hover-lift { transition: transform var(--transition-speed); }
+        .hover-lift:hover { transform: translateY(-3px); }
 
-        .cursor-pointer {
-            cursor: pointer;
-        }
-
-        .hover-lift {
-            transition: transform var(--transition-speed);
-        }
-
-        .hover-lift:hover {
-            transform: translateY(-3px);
-        }
-
-        /* ===== DARK MODE SUPPORT ===== */
         @media (prefers-color-scheme: dark) {
-            [data-bs-theme="dark"] {
-                background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
-            }
-
+            [data-bs-theme="dark"] { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); }
             [data-bs-theme="dark"] .tab-content,
-            [data-bs-theme="dark"] .info-card {
-                background: #2d3748;
-                color: #e2e8f0;
-            }
-
-            [data-bs-theme="dark"] .info-item {
-                border-color: #4a5568;
-            }
-
-            [data-bs-theme="dark"] .info-label {
-                color: #cbd5e0;
-            }
-
-            [data-bs-theme="dark"] .info-value {
-                color: #f7fafc;
-            }
+            [data-bs-theme="dark"] .info-card { background: #2d3748; color: #e2e8f0; }
+            [data-bs-theme="dark"] .info-item { border-color: #4a5568; }
+            [data-bs-theme="dark"] .info-label { color: #cbd5e0; }
+            [data-bs-theme="dark"] .info-value { color: #f7fafc; }
         }
     </style>
 </head>
@@ -754,7 +358,6 @@
             <div class="col-lg-4 col-xl-4 foto-flutuante">
                 <div class="card border-0 shadow-lg fade-in">
                     <div class="card-body text-center">
-                        <!-- CONTAINER DA FOTO -->
                         <div class="avatar-container mb-2">
                             @if (isset($aluno->avatar))
                                 <img src="/storage/{{ $subdomain }}/fotoAluno/{{ $aluno->avatar }}"
@@ -768,12 +371,10 @@
                                      loading="lazy">
                             @endif
 
-                            <!-- BADGE DE STATUS -->
                             <span class="status-badge {{ $statusClass }}">
                                 {{ $statusTexto }}
                             </span>
 
-                            <!-- OVERLAY COM INFORMAÇÕES -->
                             <div class="avatar-overlay">
                                 <h6 class="mb-1 text-truncate">{{ $aluno->nome }}</h6>
                                 <div class="avatar-id">ID: {{ $aluno->id }}</div>
@@ -787,27 +388,18 @@
                             </div>
                         @endif
 
-                        <!-- BOTÕES RÁPIDOS -->
-
                         <div class="d-grid gap-2 mt-4">
-
                             <button class="btn btn-outline-primary btn-sm Recibo-print hover-lift"
                                     data-aluno-id="{{ $aluno->id }}"
                                     data-classe="{{ $ano }}">
                                 <i class="fas fa-print me-2"></i>Recibo
                             </button>
                             @can("Imprimir-Processo")
-
-
                             <button class="btn btn-outline-secondary btn-sm dados-print hover-lift"
                                     data-aluno-id="{{ $aluno->id }}">
                                 <i class="fas fa-file-alt me-2"></i>Ficha Completa
                             </button>
-
                             @endcan
-
-
-
                         </div>
                     </div>
                 </div>
@@ -815,7 +407,6 @@
 
             <!-- COLUNA DO CONTEÚDO PRINCIPAL -->
             <div class="col conteudo-principal">
-                <!-- CABEÇALHO DO PERFIL -->
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <div>
                         <h1 class="h3 mb-1">{{ $aluno->nome }}</h1>
@@ -831,7 +422,6 @@
                     </div>
                 </div>
 
-                <!-- ABAS DE NAVEGAÇÃO -->
                 <ul class="nav nav-tabs" id="alunoTab" role="tablist">
                     <li class="nav-item" role="presentation">
                         <button class="nav-link active" id="dados-tab" data-bs-toggle="tab" data-bs-target="#dados"
@@ -856,7 +446,6 @@
                     </li>
                 </ul>
 
-                <!-- CONTEÚDO DAS ABAS -->
                 <div class="tab-content mt-3" id="alunoTabContent">
                     <!-- DADOS DO ALUNO -->
                     <div class="tab-pane fade show active" id="dados" role="tabpanel">
@@ -868,27 +457,19 @@
                                     </div>
                                     <div class="card-body">
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-user"></i> Nome Completo
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-user"></i> Nome Completo</div>
                                             <div class="info-value">{{ $aluno->nome }}</div>
                                         </div>
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-venus-mars"></i> Sexo
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-venus-mars"></i> Sexo</div>
                                             <div class="info-value">{{ $aluno->sexo }}</div>
                                         </div>
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-birthday-cake"></i> Data Nascimento
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-birthday-cake"></i> Data Nascimento</div>
                                             <div class="info-value">{{ $dataNascimentoFormatada }}</div>
                                         </div>
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-calendar-alt"></i> Idade
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-calendar-alt"></i> Idade</div>
                                             <div class="info-value">{{ $idade }} anos</div>
                                         </div>
                                     </div>
@@ -902,32 +483,22 @@
                                     </div>
                                     <div class="card-body">
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-tag"></i> Tipo
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-tag"></i> Tipo</div>
                                             <div class="info-value">
-                                                <span class="badge {{ $tipoBadgeClass }}">
-                                                    {{ $tipoAluno }}
-                                                </span>
+                                                <span class="badge {{ $tipoBadgeClass }}">{{ $tipoAluno }}</span>
                                             </div>
                                         </div>
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-school"></i> Classe
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-school"></i> Classe</div>
                                             <div class="info-value">{{ $aluno->classe }}</div>
                                         </div>
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-info-circle"></i> Estado
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-info-circle"></i> Estado</div>
                                             <div class="info-value">{{ $statusTexto }}</div>
                                         </div>
                                         @if (isset($aluno->anolectivo))
                                             <div class="info-item">
-                                                <div class="info-label">
-                                                    <i class="fas fa-calendar-alt"></i> Ano Lectivo
-                                                </div>
+                                                <div class="info-label"><i class="fas fa-calendar-alt"></i> Ano Lectivo</div>
                                                 <div class="info-value">{{ $aluno->anolectivo }}</div>
                                             </div>
                                         @endif
@@ -942,27 +513,19 @@
                                     </div>
                                     <div class="card-body">
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-map-marker-alt"></i> Bairro
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-map-marker-alt"></i> Bairro</div>
                                             <div class="info-value">{{ $aluno->Endereco ?? 'Não informado' }}</div>
                                         </div>
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-road"></i> Rua/Avenida
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-road"></i> Rua/Avenida</div>
                                             <div class="info-value">{{ $aluno->RuaAvenida ?? 'Não informado' }}</div>
                                         </div>
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-home"></i> Casa
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-home"></i> Casa</div>
                                             <div class="info-value">{{ $aluno->Casa ?? 'Não informado' }}</div>
                                         </div>
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-th-large"></i> Quarteirão
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-th-large"></i> Quarteirão</div>
                                             <div class="info-value">{{ $aluno->Quarterao ?? 'Não informado' }}</div>
                                         </div>
                                     </div>
@@ -974,7 +537,6 @@
                     <!-- FILIAÇÃO E ENCARREGADO -->
                     <div class="tab-pane fade" id="filiacao" role="tabpanel">
                         <div class="row g-4">
-                            <!-- Encarregado de Educação -->
                             <div class="col-md-6 ">
                                 <div class="info-card h-100">
                                     <div class="card-header">
@@ -982,34 +544,25 @@
                                     </div>
                                     <div class="card-body">
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-user me-2"></i>Nome
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-user me-2"></i>Nome</div>
                                             <div class="info-value">{{ $aluno->Encaregado ?? 'Não informado' }}</div>
                                         </div>
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-handshake me-2"></i>Parentesco
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-handshake me-2"></i>Parentesco</div>
                                             <div class="info-value">{{ $aluno->GrauParentesco ?? 'Não informado' }}</div>
                                         </div>
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-briefcase me-2"></i>Profissão
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-briefcase me-2"></i>Profissão</div>
                                             <div class="info-value">{{ $aluno->profissaoEncaregado ?? 'Não informado' }}</div>
                                         </div>
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-pray me-2"></i>Religião
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-pray me-2"></i>Religião</div>
                                             <div class="info-value">{{ $aluno->Religiao_Encaregado ?? 'Não informado' }}</div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Pai do Educando -->
                             <div class="col">
                                 <div class="info-card h-100">
                                     <div class="card-header">
@@ -1017,39 +570,28 @@
                                     </div>
                                     <div class="card-body">
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-user me-2"></i>Nome
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-user me-2"></i>Nome</div>
                                             <div class="info-value">{{ $aluno->nome_pai ?? 'Não informado' }}</div>
                                         </div>
-
-                                      @foreach ($contactos->where("Encaregado_id", $aluno->id_pai) as $i => $contactoV)
-
-    @if (!empty($contactoV->Descricao))
-        <div class="info-item">
-            <div class="info-label">
-                <i class="fas fa-phone me-2"></i>
-                Contacto {{ $i + 1 }}
-            </div>
-
-            <div class="info-value">
-                {{ $contactoV->Descricao }}
-            </div>
-        </div>
-    @endif
-
-@endforeach
+                                        @foreach ($contactos->where("Encaregado_id", $aluno->id_pai) as $i => $contactoV)
+                                            @if (!empty($contactoV->Descricao))
+                                                <div class="info-item">
+                                                    <div class="info-label">
+                                                        <i class="fas fa-phone me-2"></i>
+                                                        Contacto {{ $i + 1 }}
+                                                    </div>
+                                                    <div class="info-value">{{ $contactoV->Descricao }}</div>
+                                                </div>
+                                            @endif
+                                        @endforeach
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-briefcase me-2"></i>Profissão
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-briefcase me-2"></i>Profissão</div>
                                             <div class="info-value">{{ $aluno->pai_profissao ?? 'Não informado' }}</div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Mãe do Educando -->
                             <div class="col">
                                 <div class="info-card h-100">
                                     <div class="card-header">
@@ -1057,38 +599,28 @@
                                     </div>
                                     <div class="card-body">
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-user me-2"></i>Nome
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-user me-2"></i>Nome</div>
                                             <div class="info-value">{{ $aluno->nome_mae ?? 'Não informado' }}</div>
                                         </div>
                                         @foreach ($contactos->where("Encaregado_id", $aluno->id_mae) as $i => $contactoV)
-
-    @if (!empty($contactoV->Descricao))
-        <div class="info-item">
-            <div class="info-label">
-                <i class="fas fa-phone me-2"></i>
-                Contacto {{ $i + 1 }}
-            </div>
-
-            <div class="info-value">
-                {{ $contactoV->Descricao }}
-            </div>
-        </div>
-    @endif
-
-@endforeach
+                                            @if (!empty($contactoV->Descricao))
+                                                <div class="info-item">
+                                                    <div class="info-label">
+                                                        <i class="fas fa-phone me-2"></i>
+                                                        Contacto {{ $i + 1 }}
+                                                    </div>
+                                                    <div class="info-value">{{ $contactoV->Descricao }}</div>
+                                                </div>
+                                            @endif
+                                        @endforeach
                                         <div class="info-item">
-                                            <div class="info-label">
-                                                <i class="fas fa-briefcase me-2"></i>Profissão
-                                            </div>
+                                            <div class="info-label"><i class="fas fa-briefcase me-2"></i>Profissão</div>
                                             <div class="info-value">{{ $aluno->mae_profissao ?? 'Não informado' }}</div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Contactos do Encarregado -->
                             <div class="col-12">
                                 <div class="info-card">
                                     <div class="card-header">
@@ -1097,9 +629,6 @@
                                     <div class="card-body">
                                         <div class="row">
                                             @foreach ($contactos->where("Encaregado_id",$aluno->Encaregado_id) as $i=>$contacto )
-
-
-
                                                 @if ($contacto->Descricao)
                                                     <div class="col-md-4">
                                                         <div class="info-item">
@@ -1110,7 +639,6 @@
                                                         </div>
                                                     </div>
                                                 @endif
-
                                             @endforeach
                                         </div>
                                     </div>
@@ -1135,11 +663,8 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @php
-                                            $valortotal = 0;
-                                        @endphp
+                                        @php $valortotal = 0; @endphp
 
-                                        <!-- Matrícula -->
                                         <tr class="table-light">
                                             <td colspan="6" class="text-center py-3">
                                                 <strong class="text-primary">{{ $aluno->tipopagamentoNome }}</strong>
@@ -1157,11 +682,8 @@
                                                 </span>
                                             </td>
                                         </tr>
-                                        @php
-                                            $valortotal += (float) $aluno->valorDescricao + (float) $aluno->Multa;
-                                        @endphp
+                                        @php $valortotal += (float) $aluno->valorDescricao + (float) $aluno->Multa; @endphp
 
-                                        <!-- Mensalidades -->
                                         @foreach ($dadosmatricula as $pg)
                                             <tr class="table-light">
                                                 <td colspan="6" class="text-center py-3">
@@ -1181,9 +703,7 @@
                                                         </span>
                                                     </td>
                                                 </tr>
-                                                @php
-                                                    $valortotal += (float) $item->valorDescricao + (float) $item->Multa;
-                                                @endphp
+                                                @php $valortotal += (float) $item->valorDescricao + (float) $item->Multa; @endphp
                                             @endforeach
                                         @endforeach
                                     </tbody>
@@ -1207,46 +727,40 @@
                             </div>
                         @endif
                     </div>
-
-
-
-
                 </div>
 
+                <!-- Popup para PDF -->
+                <div id="pdfPopup" class="pdf-popup">
+                    <div class="pdf-popup-content">
+                        <button id="closeBtn" class="pdf-close-btn">
+                            <i class="fas fa-times"></i> Fechar
+                        </button>
 
+                        <div class="pdf-controls">
+                            <button id="printBtn" class="pdf-control-btn">
+                                <i class="fas fa-print"></i> Imprimir
+                            </button>
+                            <button id="downloadBtn" class="pdf-control-btn">
+                                <i class="fas fa-download"></i> Baixar
+                            </button>
+                        </div>
 
-<!-- Popup para PDF -->
-<div id="pdfPopup" class="pdf-popup">
-  <div class="pdf-popup-content">
-    <!-- Botão de fechar -->
-    <button id="closeBtn" class="pdf-close-btn">
-      <i class="fas fa-times"></i> Fechar
-    </button>
+                        <div class="pdf-container">
+                            <iframe id="pdfFrame" frameborder="0"></iframe>
+                        </div>
 
-    <!-- Botões de controle -->
-    <div class="pdf-controls">
-      <button id="printBtn" class="pdf-control-btn">
-        <i class="fas fa-print"></i> Imprimir
-      </button>
-      <button id="downloadBtn" class="pdf-control-btn">
-        <i class="fas fa-download"></i> Baixar
-      </button>
+                        <div id="pdfLoading" class="pdf-loading">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Carregando PDF...</span>
+                            </div>
+                            <p>Carregando recibo...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <!-- Container do PDF -->
-    <div class="pdf-container">
-      <iframe id="pdfFrame" frameborder="0"></iframe>
-    </div>
-
-    <!-- Loading -->
-    <div id="pdfLoading" class="pdf-loading">
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Carregando PDF...</span>
-      </div>
-      <p>Carregando recibo...</p>
-    </div>
-  </div>
-</div>
     <!-- SCRIPTS -->
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"
             integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="
@@ -1256,209 +770,216 @@
             crossorigin="anonymous"></script>
 
     <script>
-
-
-const dadosmatricula = @json($dadosmatricula);
-const dadosMes = @json($dadosMes);
-const aluno = @json($aluno);
-const dados= Object.values(dadosMes);
-// const dados1 = dadosmatricula.flatMap(item => {
-        // const dados1 = Object.values(item.pagasNodia || {}»);
-  dados1 = dadosMes.map(e => ({
-    tipo: e.tipo_pagamento_id,
-    mes: e.mes_id
-}));
-// });
-
-const dadosEncoded = encodeURIComponent(JSON.stringify(dados1));
-
-// ===== CACHE DE ELEMENTOS =====
-const elements = {
-    printModal: $('#printModal'),
-    printIframe: $('#printIframe'),
-    printLoading: $('#printLoading'),
-    closePrint: $('#closePrint')
-};
-
-// ===== CONFIGURAÇÕES =====
-const config = {
-    endpoints: {
-        recibo: '/aluno/matricula/imprimir/recibo',
-        dados: '/aluno/Informacao',
-        imprimirRecibo: "/aluno/matricula/imprimir/recibo/",
-        imprimirpoocesso: "/aluno/Informacao",
-    },
-    response: {idaluno:aluno.idAlunoclasse,
-        metodo:aluno.metodo_pagamento,
-        Ntalao:aluno.Ntalao,
-        dadosEncoded:@json($dadosMes),
-        anolectivo:aluno.anolectivo_id },   // corrigido
-    animationSpeed: 300
-};
-
-
-
-console.log(config.response);
-$(document).on("click", ".Recibo-print", function () {
-
-    const urlRecibo = `${config.endpoints.imprimirRecibo}${config.response.anolectivo}/${config.response.idaluno}/${config.response.Ntalao}/${config.response.metodo}`;
-    window.open(urlRecibo, '_blank');
-    abrirReciboPDF(urlRecibo,config.response.idaluno)
-});
-
-
-$(document).on("click", ".dados-print", function () {
-    const urlRecibo = `${config.endpoints.imprimirpoocesso}/${config.response.idaluno}`;
-    // window.open(urlRecibo, '_blank');
-    abrirReciboPDF(urlRecibo,config.response.idaluno)
-});
-
-$(document).ready(function () {
-    console.log(response);
-});
-
-
-
-
-
-
-// Função para abrir o PDF
-function abrirReciboPDF(url,idaluno) {
-    // Prepara dados para envio
-    // const dados = response.meses.map(e => ({
-    //     tipo: e.tipo,
-    //     mes: e.mes
-    // }));
-
-    //const dadosEncoded = encodeURIComponent(JSON.stringify(dados));
-
-    // Monta a URL
-   // const urlRecibo = `${URLS.imprimirRecibo}${response.anolectivo}/${response.idaluno}/${dadosEncoded}/${response.metodo}`;
-
-    console.log('URL do PDF:', url);
-
-    // Mostra loading
-    const popup = document.getElementById('pdfPopup');
-    const loading = document.getElementById('pdfLoading');
-    const pdfFrame = document.getElementById('pdfFrame');
-
-    popup.style.display = 'block';
-    loading.style.display = 'block';
-    pdfFrame.style.display = 'none';
-
-    // Faz a requisição do PDF
-    fetch(url, {
-        method: 'GET',
-        headers: {
-            'Accept': 'application/pdf'
+    (function () {
+        // ============================================================
+        // CLEANUP: se a página já foi carregada antes via AJAX,
+        // remove handlers antigos e liberta o blob URL anterior.
+        // ============================================================
+        if (window.__perfilAlunoCleanup) {
+            try { window.__perfilAlunoCleanup(); } catch (e) { console.warn('cleanup erro:', e); }
         }
-    })
-    .then(res => {
-        if (!res.ok) {
-            throw new Error(`Erro ao buscar o PDF: ${res.status} ${res.statusText}`);
-        }
-        return res.blob();
-    })
-    .then(blob => {
-        // Cria URL do blob
-        const pdfUrl = URL.createObjectURL(blob);
 
-        // Configura o iframe
-        pdfFrame.src = pdfUrl;
-        loading.style.display = 'none';
-        pdfFrame.style.display = 'block';
+        // ============================================================
+        // DADOS DO SERVIDOR (agora dentro do IIFE → sem conflito de const)
+        // ============================================================
+        const dadosmatricula = @json($dadosmatricula);
+        const dadosMes       = @json($dadosMes);
+        const aluno          = @json($aluno);
 
-        // Configura o botão de download
-        document.getElementById('downloadBtn').onclick = function() {
-            const link = document.createElement('a');
-            link.href = pdfUrl;
-            link.download = `recibo-matricula-${idaluno}.pdf`;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+        const dados1 = dadosMes.map(e => ({
+            tipo: e.tipo_pagamento_id,
+            mes:  e.mes_id
+        }));
+
+        const dadosEncoded = encodeURIComponent(JSON.stringify(dados1));
+
+        const config = {
+            endpoints: {
+                recibo:            '/aluno/matricula/imprimir/recibo',
+                dados:             '/aluno/Informacao',
+                imprimirRecibo:    '/aluno/matricula/imprimir/recibo/',
+                imprimirpoocesso:  '/aluno/Informacao',
+            },
+            response: {
+                idaluno:      aluno.idAlunoclasse,
+                metodo:       aluno.metodo_pagamento,
+                Ntalao:       aluno.Ntalao,
+                dadosEncoded: @json($dadosMes),
+                anolectivo:   aluno.anolectivo_id
+            },
+            animationSpeed: 300
         };
 
-        // Configura impressão automática se necessário
-        if (response.metodo !== 2) { // Só imprime automaticamente se não for M-Pesa
-            setTimeout(() => {
-                const iframeWindow = pdfFrame.contentWindow;
-                if (iframeWindow) {
-                    iframeWindow.focus();
-                    iframeWindow.print();
-                }
-            }, 1000);
-        }
-    })
-    .catch(err => {
-        console.error('Falha ao carregar o PDF:', err);
-        loading.innerHTML = `
-            <div class="alert alert-danger">
-                <i class="fas fa-exclamation-triangle"></i>
-                <h4>Erro ao carregar recibo</h4>
-                <p>${err.message}</p>
-                <button onclick="document.getElementById('pdfPopup').style.display='none'"
-                        class="btn btn-sm btn-danger">
-                    Fechar
-                </button>
-            </div>
-        `;
-    });
-}
-// Fecha popup
-document.addEventListener('click', function(e) {
-    if (e.target && e.target.id === 'closeBtn') {
-        const popup = document.getElementById('pdfPopup');
-        const pdfFrame = document.getElementById('pdfFrame');
+        console.log('[perfilAluno] init → aluno.idAlunoclasse =', aluno.idAlunoclasse, '| response:', config.response);
 
-        popup.style.display = 'none';
-        if (pdfFrame.src) {
-            URL.revokeObjectURL(pdfFrame.src);
-            pdfFrame.src = '';
-        }
-    }
-});
+        // ============================================================
+        // ESTADO LOCAL (por carregamento)
+        // ============================================================
+        let pdfBlobUrl = null;
 
-// Imprimir
-document.addEventListener('click', function(e) {
-    if (e.target && e.target.id === 'printBtn') {
-        const pdfFrame = document.getElementById('pdfFrame');
-        const iframeWindow = pdfFrame.contentWindow;
-
-        if (iframeWindow) {
-            iframeWindow.focus();
-            iframeWindow.print();
-        }
-    }
-});
-
-// Fecha popup ao clicar fora
-document.addEventListener('click', function(e) {
-    const popup = document.getElementById('pdfPopup');
-    if (popup && e.target === popup) {
-        popup.style.display = 'none';
-        const pdfFrame = document.getElementById('pdfFrame');
-        if (pdfFrame.src) {
-            URL.revokeObjectURL(pdfFrame.src);
-            pdfFrame.src = '';
-        }
-    }
-});
-
-// Fecha com tecla ESC
-document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-        const popup = document.getElementById('pdfPopup');
-        if (popup && popup.style.display === 'block') {
-            popup.style.display = 'none';
+        // ============================================================
+        // FUNÇÕES
+        // ============================================================
+        function abrirReciboPDF(url, idaluno) {
+            const popup    = document.getElementById('pdfPopup');
+            const loading  = document.getElementById('pdfLoading');
             const pdfFrame = document.getElementById('pdfFrame');
-            if (pdfFrame.src) {
-                URL.revokeObjectURL(pdfFrame.src);
-                pdfFrame.src = '';
-            }
-        }
-    }
-});
 
+            if (!popup || !loading || !pdfFrame) {
+                console.error('[perfilAluno] Elementos do popup não encontrados no DOM.');
+                return;
+            }
+
+            // 1. Limpa o PDF anterior
+            if (pdfBlobUrl) {
+                URL.revokeObjectURL(pdfBlobUrl);
+                pdfBlobUrl = null;
+            }
+            pdfFrame.removeAttribute('src');
+
+            // 2. Repõe o loading
+            loading.innerHTML = `
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">A carregar PDF...</span>
+                </div>
+                <p>A carregar recibo...</p>`;
+
+            popup.style.display    = 'block';
+            loading.style.display  = 'block';
+            pdfFrame.style.display = 'none';
+
+            // 3. URL único para furar a cache
+            const urlSemCache = url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now();
+            console.log('[perfilAluno] abrirReciboPDF →', urlSemCache);
+
+            // 4. Fetch sem cache
+            fetch(urlSemCache, {
+                method: 'GET',
+                cache: 'no-store',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/pdf',
+                    'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    'Pragma': 'no-cache'
+                }
+            })
+            .then(res => {
+                if (!res.ok) {
+                    throw new Error(`Erro ao buscar o PDF: ${res.status} ${res.statusText}`);
+                }
+                return res.blob();
+            })
+            .then(blob => {
+                pdfBlobUrl = URL.createObjectURL(blob);
+
+                pdfFrame.src = pdfBlobUrl;
+                loading.style.display  = 'none';
+                pdfFrame.style.display = 'block';
+
+                document.getElementById('downloadBtn').onclick = function () {
+                    const link = document.createElement('a');
+                    link.href = pdfBlobUrl;
+                    link.download = `recibo-matricula-${idaluno}.pdf`;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                };
+
+                // Só imprime automaticamente se não for M-Pesa (metodo 2)
+                if (Number(aluno.metodo_pagamento) !== 2) {
+                    setTimeout(() => {
+                        const w = pdfFrame.contentWindow;
+                        if (w) { w.focus(); w.print(); }
+                    }, 1000);
+                }
+            })
+            .catch(err => {
+                console.error('[perfilAluno] Falha ao carregar o PDF:', err);
+                loading.style.display = 'block';
+                loading.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <h4>Erro ao carregar recibo</h4>
+                        <p>${err.message}</p>
+                        <button type="button"
+                                onclick="document.getElementById('pdfPopup').style.display='none'"
+                                class="btn btn-sm btn-danger">Fechar</button>
+                    </div>`;
+            });
+        }
+
+        function fecharPopup() {
+            const popup    = document.getElementById('pdfPopup');
+            const pdfFrame = document.getElementById('pdfFrame');
+            if (popup) popup.style.display = 'none';
+            if (pdfBlobUrl) {
+                URL.revokeObjectURL(pdfBlobUrl);
+                pdfBlobUrl = null;
+            }
+            if (pdfFrame) pdfFrame.src = '';
+        }
+
+        // ============================================================
+        // HANDLERS (namespace .perfilAluno → remove os antigos ao re-init)
+        // ============================================================
+        $(document)
+            .off('click.perfilAluno.recibo', '.Recibo-print')
+            .on('click.perfilAluno.recibo', '.Recibo-print', function () {
+                const url = `${config.endpoints.imprimirRecibo}${aluno.anolectivo_id}/${aluno.idAlunoclasse}/${aluno.Ntalao}/${aluno.metodo_pagamento}`;
+                abrirReciboPDF(url, aluno.idAlunoclasse);
+            });
+
+        $(document)
+            .off('click.perfilAluno.dados', '.dados-print')
+            .on('click.perfilAluno.dados', '.dados-print', function () {
+                const url = `${config.endpoints.imprimirpoocesso}/${aluno.idAlunoclasse}`;
+                abrirReciboPDF(url, aluno.idAlunoclasse);
+            });
+
+        $(document)
+            .off('click.perfilAluno.close', '#closeBtn')
+            .on('click.perfilAluno.close', '#closeBtn', function () {
+                fecharPopup();
+            });
+
+        $(document)
+            .off('click.perfilAluno.print', '#printBtn')
+            .on('click.perfilAluno.print', '#printBtn', function () {
+                const pdfFrame = document.getElementById('pdfFrame');
+                if (pdfFrame && pdfFrame.contentWindow) {
+                    pdfFrame.contentWindow.focus();
+                    pdfFrame.contentWindow.print();
+                }
+            });
+
+        // Fecha ao clicar fora do conteúdo
+        $(document)
+            .off('click.perfilAluno.backdrop', '#pdfPopup')
+            .on('click.perfilAluno.backdrop', '#pdfPopup', function (e) {
+                if (e.target === this) fecharPopup();
+            });
+
+        // Fecha com ESC
+        $(document)
+            .off('keydown.perfilAluno')
+            .on('keydown.perfilAluno', function (e) {
+                if (e.key === 'Escape') {
+                    const popup = document.getElementById('pdfPopup');
+                    if (popup && popup.style.display === 'block') {
+                        fecharPopup();
+                    }
+                }
+            });
+
+        // ============================================================
+        // EXPÕE CLEANUP PARA O PRÓXIMO CARREGAMENTO AJAX
+        // ============================================================
+        window.__perfilAlunoCleanup = function () {
+            $(document).off('.perfilAluno'); // remove TODOS os handlers com namespace
+            fecharPopup();
+            console.log('[perfilAluno] cleanup executado.');
+        };
+    })();
     </script>
 </body>
 </html>
