@@ -1354,7 +1354,7 @@ else{
 
 
       
-
+dd($dadoscolect[0]["estado"]);
         if($dadoscolect[0]["estado"]=="Pendente"){
 $nomeDoc="Comprovativo de Pre inscrição";
         }
