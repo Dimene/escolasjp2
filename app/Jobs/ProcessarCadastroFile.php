@@ -157,7 +157,7 @@ class ProcessarCadastroFile implements ShouldQueue
         if ((int) ($ref->tipo ?? 0) > 2) {
             outros_pagamentos::onlyTrashed()
                 ->where('aluno_classe_id', $ref->id)
-                ->where('mes_id', $ref->mes_id)
+                // ->where('mes_id', $ref->mes_id)
                 ->where('tipo_pagamento_id', $ref->tipo_pagamento_id)
                 ->restore();
 

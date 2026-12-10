@@ -223,6 +223,9 @@ $valorDescricao=$tablevalores->valorDescricao."00";
 public function visuzlizarreferencias(Request $request)
 {
 
+
+// dd($request->all());
+
 $dados=DB::table("detalhes2")->where("anolectivo_id",$request->anolectivo)
 ->where("classe_id",$request->classe)
 ->where("tipo",$request->tipopagamento)->get();
@@ -230,7 +233,8 @@ $elemetopagamento=$dados->first();
 
 $mes=collect($request->mes??$dados->pluck('mes')->toArray());
 
-$alunos = outros_pagamentos::whereHas('alunoclasse', function ($query) use ($elemetopagamento) {
+$alunos = outros_pagamentos::whereHas('alunoclasse', function ($query)
+ use ($elemetopagamento) {
     $query->where('classe_id', $elemetopagamento->classe_id)
           ->where('anolectivo_id', $elemetopagamento->anolectivo_id)
           ;
