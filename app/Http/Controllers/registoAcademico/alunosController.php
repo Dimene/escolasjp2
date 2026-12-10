@@ -1358,7 +1358,7 @@ else{
         if($dadoscolect?->first()?->estado=="Pendente"){
 $nomeDoc="Comprovativo de Pre inscrição";
         }
-         elseif($dadoscolect[0]["estado"]=="Não pago"){
+         elseif($dadoscolect?->first()?->estado=="Não pago"){
             $nomeDoc="Referencias para Pagamento";
 
          }
