@@ -224,7 +224,7 @@ public function visuzlizarreferencias(Request $request)
 {
 
 
-// dd($request->all());
+
 
 $dados=DB::table("detalhes2")->where("anolectivo_id",$request->anolectivo)
 ->where("classe_id",$request->classe)
