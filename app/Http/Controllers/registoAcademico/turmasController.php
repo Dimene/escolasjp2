@@ -814,18 +814,21 @@ $flag=$request->flag;
 
 public function guardarTodasTurmas(Request $request)
 {
-        $validated = $request->validate([
-            'classe' => ['required', 'integer'],
-            'anolectivo' => ['required', 'integer'],
-            'flag' => ['required', 'integer', 'in:1,2'],
-            'turmas' => ['required', 'array', 'min:1'],
-            'turmas.*.nome' => ['required', 'string', 'max:255'],
-            'turmas.*.alunos' => ['required', 'array', 'min:1'],
-            'turmas.*.alunos.*.id' => ['required', 'integer'],
-            'turmas.*.alunos.*.nome' => ['nullable', 'string', 'max:255'],
-            'turmas.*.alunos.*.sexo' => ['nullable', 'string', 'max:20'],
-        ]);
+        $validated = $request->all();
+        
+        // $request->validate([
+        //     'classe' => ['required', 'integer'],
+        //     'anolectivo' => ['required', 'integer'],
+        //     'flag' => ['required', 'integer', 'in:1,2'],
+        //     'turmas' => ['required', 'array', 'min:1'],
+        //     'turmas.*.nome' => ['required', 'string', 'max:255'],
+        //     'turmas.*.alunos' => ['required', 'array', 'min:1'],
+        //     'turmas.*.alunos.*.id' => ['required', 'integer'],
+        //     'turmas.*.alunos.*.nome' => ['nullable', 'string', 'max:255'],
+        //     'turmas.*.alunos.*.sexo' => ['nullable', 'string', 'max:20'],
+        // ]);
 
+    //    dd($request->all());
     DB::transaction(function () use ($request, $validated) {
         foreach ($validated['turmas'] as $turmaData) {
                 // Cria ou encontra a turma
@@ -838,8 +841,9 @@ public function guardarTodasTurmas(Request $request)
             );
 
             foreach ($turmaData['alunos'] as $alunoData) {
+               
                 $alunoClasse = alunoClasse::with('Aluno')
-                    ->where('id', $alunoData['id'])
+                    ->where('id', $alunoData)
                     ->where('classe_id', $validated['classe'])
                     ->where('anolectivo_id', $validated['anolectivo'])
                     ->first();

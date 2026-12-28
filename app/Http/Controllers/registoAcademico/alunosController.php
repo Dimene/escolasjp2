@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\registoAcademico;
 
 use App\Exports\ModeloImportacaoPagamentos;
+use App\Exports\ModeloImportacaoClassesAlunosExport;
 use App\Helpers\ReferenciaBCIHelper;
 use App\Helpers\ReferenciaBIMHelper;
 use App\Http\Controllers\Controller;
@@ -32,6 +33,8 @@ use App\Models\registoAcademico\profissao;
 use App\Models\registoAcademico\provincia;
 use App\Models\registoAcademico\religiao;
 use App\Models\registoAcademico\tipos_pagamentos;
+use App\Models\registoAcademico\turma;
+use App\Models\registoAcademico\turma_aluno;
 use App\Services\MpesaService;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
@@ -43,6 +46,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 use PDF;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
 use Spipu\Html2Pdf\Html2Pdf;
 
@@ -1446,7 +1450,6 @@ if (
                 ->where('classe_id', $classe)
                 ->get();
 
-               
         } else {
             $retornoAlunos = DB::table('alunosescritos')->where('anolectivo_id', $ano)->get();
         }
@@ -1462,6 +1465,365 @@ if (
             return view('Componetes.alerta-Falha', compact('mensagem'));
         }
 
+    }
+
+
+
+    public function alterarclasse($ano = null, $classe = null)
+    {
+
+   $tipo1 = DB::table("tipos_pagamentos")->where("id", 1)->first();
+$tipo2 = DB::table("tipos_pagamentos")->where("id", 2)->first();
+
+$extrno = "Visualizar-" . trim($tipo1->Descricao ?? '');
+$interno = "Visualizar-" . trim($tipo2->Descricao ?? '');
+
+// debug opcional
+// dd($extrno, $interno);
+
+if (
+    auth()->user()->can($extrno) ||
+    auth()->user()->can($interno) ||
+    auth()->user()->can('Ver-Aluno') ||
+    auth()->user()->can('Modificar-Estado') ||
+    auth()->user()->can('Editar-Aluno')
+) {
+    // código autorizado
+
+
+        $retornoAlunos = '';
+        if ($classe != null) {
+            $retornoAlunos = DB::table('alunosescritos')
+                ->where('anolectivo_id', $ano)
+                ->where('classe_id', $classe)
+                ->get();
+        } else {
+            $retornoAlunos = DB::table('alunosescritos')->where('anolectivo_id', $ano)->get();
+        }
+        $classes = classe::orderBy('id')->get();
+        $turmas = DB::table('turmas')
+           ->where('ano_lecttivo_id', $ano)
+            ->get();
+           
+        $idsAlunos = $retornoAlunos->pluck('idAlunoclasse')->filter()->all();
+        $turmasDosAlunos = $idsAlunos
+            ? DB::table('turma_alunos')
+                ->whereIn('aluno_classe_id', $idsAlunos)
+                ->pluck('turma_id', 'aluno_classe_id')
+            : collect();
+
+        foreach ($retornoAlunos as $aluno) {
+            $aluno->turma_id = $turmasDosAlunos->get($aluno->idAlunoclasse);
+        }
+
+
+        return view('registoAcademico.Alunos-inscritos-alterarClasse', compact('retornoAlunos', 'classes', 'turmas', 'ano', 'classe'));
+ }
+ else {
+            $mensagem = 'nao possue a permisao de ver a lista dos alunos inscritos 4';
+
+            return view('Componetes.alerta-Falha', compact('mensagem'));
+        }
+
+    }
+
+    public function modeloImportacaoClassesAlunos($ano, $classe)
+    {
+        abort_unless(auth()->user()->can('Editar-Aluno'), 403);
+
+        $anolectivo = anolectivo::findOrFail($ano);
+        $classeOrigem = classe::findOrFail($classe);
+        $alunos = DB::table('alunosescritos')
+            ->where('anolectivo_id', $anolectivo->id)
+            ->where('classe_id', $classeOrigem->id)
+            ->orderBy('nome')
+            ->get(['idAlunoclasse', 'nome', 'turma', 'classe'])
+            ->map(function ($aluno) {
+                return [$aluno->idAlunoclasse, $aluno->nome, $aluno->turma ?? '', $aluno->classe];
+            });
+
+        $classes = classe::orderBy('id')->pluck('Descricao')->filter()->values()->all();
+        $turmas = DB::table('turmas')
+            ->where('ano_lecttivo_id', $anolectivo->id)
+            ->orderBy('Descricao')
+            ->pluck('Descricao')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $export = new ModeloImportacaoClassesAlunosExport(
+            $classeOrigem->Descricao,
+            $anolectivo->anolectivo,
+            $alunos,
+            $classes,
+            $turmas
+        );
+
+        return Excel::download(
+            $export,
+            'Modelo_Importacao_Classes_' . Str::slug($classeOrigem->Descricao) . '.xlsx'
+        );
+    }
+
+    public function previsualizarImportacaoClassesAlunos(Request $request, $ano, $classe)
+    {
+        abort_unless($request->user()->can('Editar-Aluno'), 403);
+
+        $validated = $request->validate([
+            'ficheiro' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
+        ]);
+        $anolectivo = anolectivo::findOrFail($ano);
+        $classeOrigem = classe::findOrFail($classe);
+        try {
+            $rows = IOFactory::load($validated['ficheiro']->getRealPath())
+                ->getActiveSheet()
+                ->toArray(null, true, true, false);
+        } catch (\PhpOffice\PhpSpreadsheet\Reader\Exception $exception) {
+            return response()->json([
+                'message' => 'Não foi possível ler o ficheiro Excel. Verifique se o ficheiro está íntegro.',
+            ], 422);
+        }
+
+        $headerIndex = null;
+        $columns = [];
+
+        foreach (array_slice($rows, 0, 20, true) as $index => $row) {
+            $candidate = [];
+
+            foreach ($row as $columnIndex => $heading) {
+                $heading = Str::ascii(Str::lower(trim((string) $heading)));
+
+                if (in_array($heading, ['id matricula', 'codigo', 'id'], true)) {
+                    $candidate['id'] = $columnIndex;
+                } elseif ($heading === 'nome') {
+                    $candidate['nome'] = $columnIndex;
+                } elseif ($heading === 'turma') {
+                    $candidate['turma'] = $columnIndex;
+                } elseif ($heading === 'classe') {
+                    $candidate['classe'] = $columnIndex;
+                }
+            }
+
+            if (isset($candidate['id'], $candidate['nome'], $candidate['turma'], $candidate['classe'])) {
+                $headerIndex = $index;
+                $columns = $candidate;
+                break;
+            }
+        }
+
+        if ($headerIndex === null) {
+            return response()->json([
+                'message' => 'O ficheiro deve conter as colunas ID Matrícula, Nome, Turma e Classe.',
+            ], 422);
+        }
+
+        if (count($rows) - $headerIndex - 1 > 5000) {
+            return response()->json([
+                'message' => 'O ficheiro não pode conter mais de 5.000 matrículas por envio.',
+            ], 422);
+        }
+
+        $classesPorDescricao = [];
+        foreach (classe::orderBy('id')->get(['id', 'Descricao']) as $classeDisponivel) {
+            $descricao = Str::ascii(Str::lower(trim($classeDisponivel->Descricao)));
+            if (array_key_exists($descricao, $classesPorDescricao)) {
+                $classesPorDescricao[$descricao] = null;
+            } else {
+                $classesPorDescricao[$descricao] = $classeDisponivel;
+            }
+        }
+
+        $turmasDisponiveis = DB::table('turmas')
+            ->where('ano_lecttivo_id', $anolectivo->id)
+            ->orderBy('Descricao')
+            ->orderBy('id')
+            ->get(['id', 'Descricao', 'classe_id'])
+            ->keyBy('id');
+        $turmasPorClasse = [];
+        foreach ($turmasDisponiveis as $turmaDisponivel) {
+            $descricao = Str::ascii(Str::lower(trim($turmaDisponivel->Descricao)));
+            $classeId = (int) $turmaDisponivel->classe_id;
+            if (!array_key_exists($descricao, $turmasPorClasse[$classeId] ?? [])) {
+                $turmasPorClasse[$classeId][$descricao] = $turmaDisponivel;
+            }
+        }
+
+        $linhas = [];
+        $idsVistos = [];
+        foreach (array_slice($rows, $headerIndex + 1, null, true) as $index => $row) {
+            $idRaw = trim((string) ($row[$columns['id']] ?? ''));
+            $nome = trim((string) ($row[$columns['nome']] ?? ''));
+            $turma = trim((string) ($row[$columns['turma']] ?? ''));
+            $classeDestinoNome = trim((string) ($row[$columns['classe']] ?? ''));
+
+            if ($idRaw === '' && $nome === '' && $turma === '' && $classeDestinoNome === '') {
+                continue;
+            }
+
+            $numeroLinha = $index + 1;
+            if (
+                !is_numeric($idRaw) ||
+                (float) $idRaw !== (float) (int) $idRaw ||
+                (int) $idRaw < 1 ||
+                $nome === '' ||
+                $classeDestinoNome === ''
+            ) {
+                return response()->json([
+                    'message' => "A linha {$numeroLinha} precisa de um ID Matrícula, Nome e Classe válidos.",
+                ], 422);
+            }
+
+            $id = (int) $idRaw;
+            if (isset($idsVistos[$id])) {
+                return response()->json([
+                    'message' => "A matrícula {$id} aparece mais de uma vez no ficheiro.",
+                ], 422);
+            }
+            $idsVistos[$id] = true;
+
+            $classeDestino = $classesPorDescricao[Str::ascii(Str::lower($classeDestinoNome))] ?? null;
+            if (!$classeDestino) {
+                return response()->json([
+                    'message' => "A classe '{$classeDestinoNome}' da linha {$numeroLinha} não existe ou é ambígua.",
+                ], 422);
+            }
+
+            $linhas[] = [
+                'linha' => $numeroLinha,
+                'id' => $id,
+                'nome' => $nome,
+                'turma' => $turma,
+                'classe_destino' => $classeDestino,
+            ];
+        }
+
+        if (!$linhas) {
+            return response()->json(['message' => 'O ficheiro não contém matrículas para importar.'], 422);
+        }
+
+        $alunos = DB::table('alunosescritos')
+            ->where('anolectivo_id', $anolectivo->id)
+            ->where('classe_id', $classeOrigem->id)
+            ->whereIn('idAlunoclasse', collect($linhas)->pluck('id'))
+            ->get(['idAlunoclasse', 'nome', 'turma', 'classe', 'Classe_id'])
+            ->keyBy('idAlunoclasse');
+        $turmasAtuaisDosAlunos = DB::table('turma_alunos')
+            ->whereIn('aluno_classe_id', $alunos->keys())
+            ->pluck('turma_id', 'aluno_classe_id');
+
+        $previsualizacao = [];
+        foreach ($linhas as $linha) {
+            $aluno = $alunos->get($linha['id']);
+            if (
+                !$aluno ||
+                Str::ascii(Str::lower(trim($aluno->nome))) !== Str::ascii(Str::lower($linha['nome']))
+            ) {
+                return response()->json([
+                    'message' => "A matrícula da linha {$linha['linha']} não corresponde a um aluno da classe e ano lectivo seleccionados.",
+                ], 422);
+            }
+
+            $turmaAtualId = $turmasAtuaisDosAlunos->get($aluno->idAlunoclasse);
+            $turmaDestino = null;
+            $nomeTurmaDestino = trim($linha['turma']);
+            if ($nomeTurmaDestino !== '') {
+                $chaveTurma = Str::ascii(Str::lower($nomeTurmaDestino));
+                $turmaAtual = $turmasDisponiveis->get($turmaAtualId);
+                $turmaAtualMantidaAposTroca = $turmaAtual
+                    && (int) $aluno->Classe_id !== (int) $linha['classe_destino']->id
+                    && Str::ascii(Str::lower(trim($turmaAtual->Descricao))) === $chaveTurma;
+
+                $turmaAtualMantidaNaMesmaClasse = $turmaAtual
+                    && (int) $aluno->Classe_id === (int) $linha['classe_destino']->id
+                    && Str::ascii(Str::lower(trim($turmaAtual->Descricao))) === $chaveTurma;
+
+                if ($turmaAtualMantidaNaMesmaClasse) {
+                    $turmaDestino = $turmaAtual;
+                } elseif (!$turmaAtualMantidaAposTroca) {
+                    $turmasDaClasse = $turmasPorClasse[(int) $linha['classe_destino']->id] ?? [];
+                    $turmaDestino = $turmasDaClasse[$chaveTurma] ?? null;
+                }
+            }
+
+            $turmaDestinoId = $turmaDestino ? (int) $turmaDestino->id : null;
+            $previsualizacao[] = [
+                'id' => $aluno->idAlunoclasse,
+                'nome' => $aluno->nome,
+                'turma_atual' => $aluno->turma,
+                'turma_nova' => $turmaDestino ? $turmaDestino->Descricao : '',
+                'turma_atual_id' => $turmaAtualId ? (int) $turmaAtualId : null,
+                'turma_id' => $turmaDestinoId,
+                'classe_atual' => $aluno->classe,
+                'classe_atual_id' => (int) $aluno->Classe_id,
+                'classe_nova' => $linha['classe_destino']->Descricao,
+                'classe_id' => $linha['classe_destino']->id,
+                'alterar' => (int) $aluno->Classe_id !== (int) $linha['classe_destino']->id
+                    || (int) ($turmaAtualId ?? 0) !== (int) ($turmaDestinoId ?? 0),
+            ];
+        }
+
+        return response()->json([
+            'count' => count($previsualizacao),
+            'alteracoes' => count(array_filter($previsualizacao, function ($aluno) {
+                return $aluno['alterar'];
+            })),
+            'alunos' => $previsualizacao,
+        ]);
+    }
+
+    public function moverAlunosClasseLote(Request $request)
+    {
+
+
+    // dd($request->all());
+        abort_unless($request->user()->can('Editar-Aluno'), 403);
+
+        // $dados = $request->validate([
+        //     'anolectivo_id' => ['required', 'integer', 'exists:anolectivos,id'],
+        //     'alteracoes' => ['required', 'array', 'min:1'],
+        //     'alteracoes.*.id' => ['required', 'integer', 'distinct', 'exists:aluno_classes,id'],
+        //     'alteracoes.*.classe_id' => ['required', 'integer', 'exists:classes,id'],
+        //     'alteracoes.*.turma_id' => ['sometimes', 'nullable', 'integer', 'exists:turmas,id'],
+        // ]);
+
+
+        $dados=collect($request['alteracoes']);
+       
+
+        foreach ($dados as $alteracao) {
+
+       if( $alteracao['turma_id']!='Sem Turma'):
+            $idturma=turma::firstOrCreate([
+                'Descricao' => $alteracao['turma_id'] ?? 'Sem Turma',
+                'ano_lecttivo_id' => $request['anolectivo_id'],
+                'classe_id' => $alteracao['classe_id'],
+            ]);
+            
+
+           $turmaAluno = Turma_aluno::updateOrCreate(
+    [
+        'aluno_classe_id' => $alteracao['id'],
+    ],
+    [
+        'turma_id' => $idturma->id,
+    ]
+);
+       endif;
+
+       alunoClasse::where('id', $alteracao['id'])->update([
+            'classe_id' => $alteracao['classe_id'],
+        ]);
+
+      
+
+        }
+        
+       
+
+        return response()->json([
+            'message' => count($dados) . ' alteração(ões) guardada(s) no banco de dados.',
+            'updated' => $dados,
+        ]);
     }
 
     public function criarConta(Request $request, Aluno $aluno)
@@ -2813,6 +3175,14 @@ function converterValor($valor) {
                 ]
             );
         }
+    }
+
+    public function alterarCasse(){
+
+    $classes=classe::all();
+    $anolectivos=anolectivo::all();
+    return view("registoAcademico.alterarClasse",compact('classes', 'anolectivos'));
+
     }
 
 }

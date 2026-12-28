@@ -42,6 +42,7 @@ Route::group(['middleware' => 'auth', 'prefix' => 'aluno'], function () {
     Route::resource('aluno', alunosController::class);
     Route::get('/mostrar', [alunosController::class, 'index'])->name('aluno.mostrar');
     Route::get('/aluno/conta', [alunosController::class, 'index2'])->name('aluno.index2');
+    Route::get('/aluno/classes/alterarCasse', [alunosController::class, 'alterarCasse'])->name('aluno.alterarCasse');
     Route::post('/{aluno}/criar-conta', [alunosController::class, 'criarConta'])->name('aluno.criarConta');
 
     Route::get('/planilhaCadastro/excel/{ano}', [alunosController::class, 'planilhaCadastro'])->name('aluno.planilhaCadastro');
@@ -58,6 +59,10 @@ Route::group(['middleware' => 'auth', 'prefix' => 'aluno'], function () {
 
     Route::get('/saida', [alunosController::class, 'saidaTran'])->name('aluno.saidaTran');
     Route::get('/mostrar/ano/{ano?}/{classe?}', [alunosController::class, 'dadosAlunosAno'])->name('aluno.dadosAlunosAno');
+    Route::get('/mostrar/ano/alterarclasse/{ano?}/{classe?}', [alunosController::class, 'alterarclasse'])->name('aluno.alterarclasse');
+    Route::get('/classes/modelo-importacao/{ano}/{classe}', [alunosController::class, 'modeloImportacaoClassesAlunos'])->name('aluno.modeloImportacaoClassesAlunos');
+    Route::post('/classes/importar-excel/{ano}/{classe}', [alunosController::class, 'previsualizarImportacaoClassesAlunos'])->name('aluno.previsualizarImportacaoClassesAlunos');
+    Route::post('/classes/mover-em-lote', [alunosController::class, 'moverAlunosClasseLote'])->name('aluno.moverAlunosClasseLote');
     Route::get('/Reciclagem', [alunosController::class, 'Reciclagem'])->name('aluno.Reciclagem');
     Route::get('/apagarDifinitivo/{id}', [alunosController::class, 'apagarDifinitivo'])->name('aluno.apagarDifinitivo');
     Route::get('/matricula', [alunosController::class, 'create'])->name('aluno.matricula');

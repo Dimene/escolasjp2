@@ -151,7 +151,15 @@ $isMatricula = Request::is('aluno/matricula*') ||
                                         </a>
                                     </li>
                                 @endcan
-
+      @if(Gate::check('lancar-alterarCasse'))
+                                    <li class="nav-item">
+                                        <a href="{{ route('aluno.alterarCasse') }}"
+                                           class="nav-link {{ Request::is('aluno/classes/alterarCasse') ? 'active' : '' }}">
+                                            <i class="fa fa-paper-plane nav-icon"></i>
+                                            <p>Alterar Classe</p>
+                                        </a>
+                                    </li>
+                                @endif
                                 @if($canVisualizarMatricula||Gate::check('Ver-Aluno')||Gate::check('Modificar-Estado')||Gate::check('Editar-Aluno'))
                                     <li class="nav-item">
                                         <a href="{{ route('aluno.mostrar') }}"
@@ -162,6 +170,7 @@ $isMatricula = Request::is('aluno/matricula*') ||
                                     </li>
                                 @endif
 
+
                                 @if($canRelatorioMatricula)
                                     <li class="nav-item">
                                         <a href="{{ route('aluno.Relatorio_matriculas') }}"
@@ -171,6 +180,7 @@ $isMatricula = Request::is('aluno/matricula*') ||
                                         </a>
                                     </li>
                                 @endif
+                           
                             </ul>
                         </li>
                     @endif
