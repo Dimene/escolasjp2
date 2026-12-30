@@ -900,60 +900,49 @@ if (
         return view('registoAcademico.capture-web');
     }
 
-    public function matricular($aluno, $classe, $ano, $refe, $metodo, $tipoPagamento, $multa, $talo)
-    {
+  public function matricular($aluno, $classe, $ano, $refe, $metodo, $tipoPagamento, $multa, $talo)
+{
+    $table = DB::table('detalhestabelavaores')
+        ->where('id', $tipoPagamento)
+        ->where('anolectivo_id', $ano)
+        ->where('classe_id', $classe)
+        ->where('tipo', 1)
+        ->first();
 
-        $table = DB::table('detalhestabelavaores')
-            ->where('id', $tipoPagamento)
-             ->where('anolectivo_id', $ano)
-            ->where('classe_id', $classe)
-            ->first();
-
-    //  dd($table,$tipoPagamento,$ano,$classe,$ano,$multa,);
-
-        $estado = 'Activo';
-
-        //   dd($metodo);
-        if ($metodo->tipo > 0) {
-            $estado = 'Pendente';
-        }
-        // dd($estado);
-        $multaActiva = 1;
-        if ($multa == 0) {
-            $multaActiva = 0;
-        }
-        // dd($metodo,$estado );
-
-        //  dd($aluno, $classe, $ano, $refe, $metodo,$tipoPagamento, $multa);
-        $dados = alunoClasse::updateOrCreate(
-            ['aluno_id' => $aluno,
-                'anolectivo_id' => $ano
-                ],
-            ['classe_id' => $classe,
-                'tipo_Pagamento_id' => $table->id,
-                'metodo_pagamento' => $metodo->id,
-                'usuario_registou' => auth()->user()->id,
-                'estado' => $estado,
-                'referencia' => $refe,
-                'multaActiva' => $multaActiva,
-                'Multa' => (float) $multa,
-                'Ntalao' => $talo,
-            ]
-        );
-
-        // Registra mensalidades se necessário
-        $dadosItem = DB::table('anolectivometadata')
-            ->where('anolectivo_id', $ano)
-            ->get();
-
-        //  dd($metodo,$tipoPagamento,$ano,$classe,$ano);
-
-        $this->observador($dados->id, 'Aluno', 'matricula');
-
-        return $dados;
-
+    if (!$table) {
+        abort(422, "Configuração de matrícula não encontrada para a classe {$classe} e ano {$ano}.");
     }
 
+    if (!$metodo) {
+        abort(422, 'Método de pagamento não encontrado.');
+    }
+
+    $estado = ((int) $metodo->tipo > 0) ? 'Pendente' : 'Activo';
+
+    $multaActiva = ((float) $multa > 0) ? 1 : 0;
+
+    $dados = alunoClasse::updateOrCreate(
+        [
+            'aluno_id' => $aluno,
+            'anolectivo_id' => $ano,
+        ],
+        [
+            'classe_id' => $classe,
+            'tipo_Pagamento_id' => $table->id,
+            'metodo_pagamento' => $metodo->id,
+            'usuario_registou' => auth()->id(),
+            'estado' => $estado,
+            'referencia' => $refe,
+            'multaActiva' => $multaActiva,
+            'Multa' => (float) $multa,
+            'Ntalao' => $talo,
+        ]
+    );
+
+    $this->observador($dados->id, 'Aluno', 'matricula');
+
+    return $dados;
+}
     public function edititaer($id, $ano)
     {
   $contactos="";
@@ -2294,68 +2283,109 @@ return view("registoAcademico.pagamento-lista",compact('tabelavalores'));
     }
 
 
-    public function registar_pagamentos(int $alunoId, array $pagamentos)
-    {
 
-    // dd($pagamentos);
-        $mesesPorTipo = [];
-        $idsTipos = [];
-    
+public function registar_pagamentos(int $alunoId, array $pagamentos)
+{
+    return DB::transaction(function () use ($alunoId, $pagamentos) {
 
-        // $idsTipos = array_values(array_unique($idsTipos));
-       
+        /*
+        |--------------------------------------------------------------------------
+        | 1. LOCALIZAR MATRÍCULA
+        |--------------------------------------------------------------------------
+        */
 
-        DB::transaction(function () use ($alunoId, $pagamentos, $mesesPorTipo) {
-            $aluno = alunoClasse::findOrFail($alunoId);
+        $aluno = alunoClasse::findOrFail($alunoId);
 
-            // dd( $aluno);
-                //   dd( $pagamentos,$alunoId,);
-            foreach ($pagamentos as $item) {
+        /*
+        |--------------------------------------------------------------------------
+        | 2. EVITAR PAGAMENTOS DUPLICADOS
+        |--------------------------------------------------------------------------
+        */
 
-                $consultaValores = DB::table('detalhestabelavaores')
-                    ->where('tipo', '>', 2)
-                    ->where('classe_id', $aluno->classe_id)
-                    ->where('anolectivo_id', $aluno->anolectivo_id);
+        $pagamentosRegistados = [];
 
-                if (is_array($item)) {
-                    if (! isset($item['tipo'], $item['mes'])
-                        || ! is_numeric($item['tipo'])
-                        || ! is_numeric($item['mes'])) {
-                        abort(422, 'Cada parcela selecionada deve incluir o tipo e o mês.');
-                    }
+        foreach ($pagamentos as $item) {
 
-                    $consultaValores
-                        ->where('tipo', $item['tipo'])
-                        ->where('mes', $item['mes']);
-                } elseif (is_numeric($item)) {
-                    $consultaValores->where('id', $item);
-                } else {
-                    abort(422, 'A parcela selecionada é inválida.');
-                }
+            /*
+            |--------------------------------------------------------------------------
+            | 3. VALIDAR DADOS RECEBIDOS
+            |--------------------------------------------------------------------------
+            */
 
-                $tabelaValores = $consultaValores->first();
+            if (
+                !is_array($item) ||
+                !isset($item['tipo'], $item['mes']) ||
+                !is_numeric($item['tipo']) ||
+                !is_numeric($item['mes'])
+            ) {
+                abort(422, 'A parcela selecionada é inválida.');
+            }
 
-                if (! $tabelaValores) {
-                    abort(422, 'Uma das parcelas selecionadas não está configurada para a matrícula atual.');
-                }
+            $tipoId = (int) $item['tipo'];
+            $mesId = (int) $item['mes'];
 
-                outros_pagamentos::updateOrCreate(
-                    [
-                        'aluno_classe_id' => $alunoId,
-                        'mes_id' => $tabelaValores->mes,
-                        'tipo_pagamento_id' => $tabelaValores->id,
-                    ],
-                    [
-                        'data_inicio' => $tabelaValores->inicio,
-                        'data_Fim' => $tabelaValores->limite,
-                        'deleted_at' => null,
-                    ]
+            /*
+            |--------------------------------------------------------------------------
+            | 4. LOCALIZAR PARCELA NA TABELA DE VALORES
+            |--------------------------------------------------------------------------
+            */
+
+            $tabelaValores = DB::table('detalhestabelavaores')
+                ->where('id', $tipoId)
+                ->where('mes', $mesId)
+                ->where('tipo', '>', 2)
+                ->where('classe_id', $aluno->classe_id)
+                ->where('anolectivo_id', $aluno->anolectivo_id)
+                ->first();
+
+            if (!$tabelaValores) {
+
+                abort(
+                    422,
+                    "A parcela ID {$tipoId}, mês {$mesId}, não está configurada para esta classe e ano lectivo."
                 );
             }
 
-            
-        });
-    }
+            /*
+            |--------------------------------------------------------------------------
+            | 5. REGISTAR PAGAMENTO
+            |--------------------------------------------------------------------------
+            */
+
+            $pagamento = outros_pagamentos::updateOrCreate(
+
+                [
+                    'aluno_classe_id' => $alunoId,
+                    'mes_id' => $tabelaValores->mes,
+                    'tipo_pagamento_id' => $tabelaValores->id,
+                ],
+
+                [
+                    'data_inicio' => $tabelaValores->inicio,
+                    'data_Fim' => $tabelaValores->limite,
+                    'deleted_at' => null,
+                ]
+            );
+
+            $pagamentosRegistados[] = $pagamento->id;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | 6. RETORNAR RESULTADO
+        |--------------------------------------------------------------------------
+        */
+
+        return [
+            'status' => true,
+            'matricula_id' => $alunoId,
+            'total' => count($pagamentosRegistados),
+            'pagamentos' => $pagamentosRegistados,
+            'mensagem' => 'Pagamentos registados com sucesso.'
+        ];
+
+    });
+}
 
     // registar os pagamentos efetuados
     public function setpagamentos($aluno, $meses, $mesesMulta,
@@ -2777,260 +2807,563 @@ $dadosMulta = collect();
     }
 
 
+
 public function MatriculaFila(Request $DADOSeXCEL)
-
 {
-    //   dd($DADOSeXCEL->all(),$DADOSeXCEL->ano);
+    /*
+    |--------------------------------------------------------------------------
+    | 1. VALIDAR PERMISSÕES
+    |--------------------------------------------------------------------------
+    */
 
+    if (!auth()->user() || !auth()->user()->can('Efetuar-matricula')) {
+        abort(403, 'Não tem permissão para efectuar matrículas.');
+    }
 
+    /*
+    |--------------------------------------------------------------------------
+    | 2. VALIDAR FICHEIRO RECEBIDO
+    |--------------------------------------------------------------------------
+    */
 
-    $talaoNumero = $this->talao(1, $DADOSeXCEL->ano);
+    if (
+        !$DADOSeXCEL->filled('ano') ||
+        !is_array($DADOSeXCEL->cabecalho) ||
+        !is_array($DADOSeXCEL->dados)
+    ) {
+        return response()->json([
+            'status' => false,
+            'mensagem' => 'Dados da folha Excel inválidos.'
+        ], 422);
+    }
 
-    $tipos = DB::table("detalhestabelavaores")
-        ->where("anolectivo_id", (int)$DADOSeXCEL->ano)
-        ->where("tipo", ">", 2)
+    $ano = (int) $DADOSeXCEL->ano;
+
+    $anoModel = anolectivo::find($ano);
+
+    if (!$anoModel) {
+        return response()->json([
+            'status' => false,
+            'mensagem' => 'Ano lectivo não encontrado.'
+        ], 422);
+    }
+
+    $anolectivo = $anoModel->anolectivo;
+
+    /*
+    |--------------------------------------------------------------------------
+    | 3. IDENTIFICAR TIPOS DE PAGAMENTO
+    |--------------------------------------------------------------------------
+    */
+
+    $tipos = DB::table('detalhestabelavaores')
+        ->where('anolectivo_id', $ano)
+        ->where('tipo', '>', 2)
         ->pluck('Descricao')
         ->unique()
+        ->values()
         ->toArray();
-        //  dd( $tipos);
-
-
-
-
-
 
     $TIPOS_SIZE = count($tipos);
-    $anolectivo=anolectivo::where("id",$DADOSeXCEL->ano)->first()->anolectivo;
-$sizepagamentoFolha= (count($DADOSeXCEL->cabecalho)-28);
 
+    $sizepagamentoFolha = count($DADOSeXCEL->cabecalho) - 28;
 
-	//  dd($TIPOS_SIZE,$DADOSeXCEL,$anolectivo);
-    if( ($TIPOS_SIZE)!=$sizepagamentoFolha){
+    if ($sizepagamentoFolha < 0 || $TIPOS_SIZE != $sizepagamentoFolha) {
 
-
-        return ["status"=>"error","mensagem"=>"uma incompatiblidadoe do ano selecionado e a folha certifique se baxaste a folha do ano  $anolectivo esta folha possui  $sizepagamentoFolha tipos Pagamento e o ano    $TIPOS_SIZE"];
+        return response()->json([
+            'status' => false,
+            'mensagem' => "Incompatibilidade entre o ano lectivo e a folha Excel. " .
+                "Ano seleccionado: {$anolectivo}. " .
+                "Tipos de pagamento na folha: {$sizepagamentoFolha}. " .
+                "Tipos de pagamento configurados: {$TIPOS_SIZE}."
+        ], 422);
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | 4. INICIALIZAR RESULTADOS
+    |--------------------------------------------------------------------------
+    */
 
-    foreach ($DADOSeXCEL->dados as $linha) {
+    $sucessos = [];
+    $erros = [];
 
-     $classe=classe::where("Descricao", $linha[4])->first();
+    /*
+    |--------------------------------------------------------------------------
+    | 5. PROCESSAR ALUNOS
+    |--------------------------------------------------------------------------
+    */
 
-     $matriculaid = DB::table("detalhestabelavaores")
-        ->where("anolectivo_id", $DADOSeXCEL->ano)
-        ->where("classe_id", $classe->id)
-        ->where("tipo", 1)
-        ->first();
-        // dd($matriculaid,$classe,$DADOSeXCEL);
+    foreach ($DADOSeXCEL->dados as $indice => $linha) {
 
-        if (!auth()->user()->can('Efetuar-matricula')) {
-            continue;
-        }
+        $numeroLinha = $indice + 1;
 
-        $multa = ($linha[6] ?? '') === "Sim" ? 1 : 0;
-        $Referenciadepagamento = null;
-        if($multa>0){
-            $multa=((($matriculaid->multa??0)/100)*($matriculaid->valorDescricao));
-        }
+        try {
 
+            DB::transaction(function () use (
+                $linha,
+                $indice,
+                $ano,
+                $TIPOS_SIZE,
+                &$sucessos
+            ) {
 
+                /*
+                |--------------------------------------------------------------------------
+                | 5.1 VALIDAR DADOS PRINCIPAIS
+                |--------------------------------------------------------------------------
+                */
 
+                if (
+                    !is_array($linha) ||
+                    empty($linha[1]) ||
+                    empty($linha[2]) ||
+                    empty($linha[3]) ||
+                    empty($linha[4]) ||
+                    empty($linha[5])
+                ) {
+                    throw new \Exception(
+                        'Nome, sexo, data de nascimento, classe ou método de pagamento em falta.'
+                    );
+                }
 
-        /*
-        |--------------------------------------------------------------------------
-        | DOENÇAS
-        |--------------------------------------------------------------------------
-        */
-        $nomeDoenca = $linha[16 + $TIPOS_SIZE] ?? 'Sem doença';
+                /*
+                |--------------------------------------------------------------------------
+                | 5.2 LOCALIZAR CLASSE
+                |--------------------------------------------------------------------------
+                */
 
-        $doencaModel = Doenca::updateOrCreate(
-            ['nome' => $nomeDoenca]
-        );
+                $classe = classe::where(
+                    'Descricao',
+                    trim($linha[4])
+                )->first();
 
-        $doencas = json_encode([$doencaModel->id]);
+                if (!$classe) {
+                    throw new \Exception(
+                        'Classe não encontrada: ' . $linha[4]
+                    );
+                }
 
-        /*
-        |--------------------------------------------------------------------------
-        | ENDEREÇO
-        |--------------------------------------------------------------------------
-        */
-        $edereco = Endereco::updateOrCreate(
-            [
-                'Endereco' => $linha[8 + $TIPOS_SIZE] ?? null,
-                'RuaAvenida' => $linha[9 + $TIPOS_SIZE] ?? null
-            ]
-        );
+                /*
+                |--------------------------------------------------------------------------
+                | 5.3 LOCALIZAR CONFIGURAÇÃO DA MATRÍCULA
+                |--------------------------------------------------------------------------
+                */
 
-        /*
-        |--------------------------------------------------------------------------
-        | ENCARREGADO
-        |--------------------------------------------------------------------------
-        */
+                $matriculaid = DB::table('detalhestabelavaores')
+                    ->where('anolectivo_id', $ano)
+                    ->where('classe_id', $classe->id)
+                    ->where('tipo', 1)
+                    ->first();
 
-        $encarregado = $this->fliacao(
-            $linha[21 + $TIPOS_SIZE] ?? null,
-            $linha[24 + $TIPOS_SIZE] ?? null,
-            $linha[22 + $TIPOS_SIZE] ?? "M"
-        );
+                if (!$matriculaid) {
+                    throw new \Exception(
+                        'Configuração da matrícula não encontrada para a classe ' .
+                        $classe->Descricao
+                    );
+                }
 
+                /*
+                |--------------------------------------------------------------------------
+                | 5.4 LOCALIZAR MÉTODO DE PAGAMENTO
+                |--------------------------------------------------------------------------
+                */
 
+                $metodoPagamento = DB::table('metodo_pagamento')
+                    ->where('Descricao', trim($linha[5]))
+                    ->first();
 
-        /*
-        |--------------------------------------------------------------------------
-        | CONTACTOS
-        |--------------------------------------------------------------------------
-        */
-        $CONTACTOS = [
-            $linha[25 + $TIPOS_SIZE] ?? null,
-            $linha[26 + $TIPOS_SIZE] ?? null,
-            $linha[27 + $TIPOS_SIZE] ?? null
-        ];
+                if (!$metodoPagamento) {
+                    throw new \Exception(
+                        'Método de pagamento não encontrado: ' . $linha[5]
+                    );
+                }
 
+                /*
+                |--------------------------------------------------------------------------
+                | 5.5 GERAR TALÃO
+                |--------------------------------------------------------------------------
+                */
 
-        foreach ($CONTACTOS as $contacto) {
-            if ($contacto) {
-                Contacto::updateOrCreate(
-                    ['Descricao' => $contacto],
-                    ['encaregado_id' => $encarregado]
+                // Gerar um número para cada matrícula.
+                $talaoNumero = $this->talao(
+                    $metodoPagamento->id,
+                    $ano
                 );
-            }
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.6 CALCULAR MULTA
+                |--------------------------------------------------------------------------
+                */
+
+                $multaActiva = ($linha[6] ?? '') === 'Sim';
+
+                $multa = 0;
+
+                if ($multaActiva) {
+
+                    $multa = (
+                        ($matriculaid->multa ?? 0) / 100
+                    ) * ($matriculaid->valorDescricao ?? 0);
+
+                }
+
+                $Referenciadepagamento = null;
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.7 DOENÇAS
+                |--------------------------------------------------------------------------
+                */
+
+                $nomeDoenca = trim(
+                    $linha[16 + $TIPOS_SIZE] ?? 'Sem doença'
+                );
+
+                if ($nomeDoenca === '') {
+                    $nomeDoenca = 'Sem doença';
+                }
+
+                $doencaModel = Doenca::firstOrCreate([
+                    'nome' => $nomeDoenca
+                ]);
+
+                $doencas = json_encode([
+                    $doencaModel->id
+                ]);
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.8 ENDEREÇO
+                |--------------------------------------------------------------------------
+                */
+
+                $edereco = Endereco::updateOrCreate(
+                    [
+                        'Endereco' => $linha[8 + $TIPOS_SIZE] ?? null,
+                        'RuaAvenida' => $linha[9 + $TIPOS_SIZE] ?? null
+                    ]
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.9 ENCARREGADO
+                |--------------------------------------------------------------------------
+                */
+
+                $encarregado = $this->fliacao(
+                    $linha[21 + $TIPOS_SIZE] ?? null,
+                    $linha[24 + $TIPOS_SIZE] ?? null,
+                    $linha[22 + $TIPOS_SIZE] ?? 'M'
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.10 CONTACTOS
+                |--------------------------------------------------------------------------
+                */
+
+                $CONTACTOS = [
+                    $linha[25 + $TIPOS_SIZE] ?? null,
+                    $linha[26 + $TIPOS_SIZE] ?? null,
+                    $linha[27 + $TIPOS_SIZE] ?? null
+                ];
+
+                foreach ($CONTACTOS as $contacto) {
+
+                    if (!empty($contacto)) {
+
+                        Contacto::updateOrCreate(
+                            [
+                                'Descricao' => $contacto
+                            ],
+                            [
+                                'encaregado_id' => $encarregado
+                            ]
+                        );
+
+                    }
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.11 LOCALIZAÇÃO
+                |--------------------------------------------------------------------------
+                */
+
+                $pais = Pais::where(
+                    'nome',
+                    $linha[14 + $TIPOS_SIZE] ?? 'Por definir'
+                )->first();
+
+                $provincia = Provincia::updateOrCreate(
+                    [
+                        'nome' => $linha[13 + $TIPOS_SIZE] ?? 'Por definir'
+                    ],
+                    [
+                        'pais_id' => $pais?->id
+                    ]
+                );
+
+                $naturalidade = Distrito::updateOrCreate(
+                    [
+                        'nome' => $linha[12 + $TIPOS_SIZE] ?? 'Por definir'
+                    ],
+                    [
+                        'provincia_id' => $provincia->id
+                    ]
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.12 RELIGIÃO
+                |--------------------------------------------------------------------------
+                */
+
+                $relig = trim(
+                    $linha[7 + $TIPOS_SIZE] ?? 'Por definir'
+                );
+
+                if ($relig === '') {
+                    $relig = 'Por definir';
+                }
+
+                $religiao = religiao::firstOrCreate([
+                    'nome' => $relig
+                ]);
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.13 DATA DE NASCIMENTO
+                |--------------------------------------------------------------------------
+                */
+
+                try {
+
+                    $dataNascimento = \Carbon\Carbon::createFromFormat(
+                        'd/m/Y',
+                        trim($linha[3])
+                    );
+
+                    if (!$dataNascimento) {
+                        throw new \Exception();
+                    }
+
+                } catch (\Throwable $e) {
+
+                    try {
+                        $dataNascimento = \Carbon\Carbon::parse(
+                            $linha[3]
+                        );
+                    } catch (\Throwable $erro) {
+
+                        throw new \Exception(
+                            'Data de nascimento inválida: ' . $linha[3]
+                        );
+                    }
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.14 PAI E MÃE
+                |--------------------------------------------------------------------------
+                */
+
+                $pai = $this->fliacao(
+                    $linha[17 + $TIPOS_SIZE] ?? null,
+                    $linha[18 + $TIPOS_SIZE] ?? null,
+                    'M'
+                );
+
+                $mae = $this->fliacao(
+                    $linha[19 + $TIPOS_SIZE] ?? null,
+                    $linha[20 + $TIPOS_SIZE] ?? null,
+                    'F'
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.15 REGISTAR ALUNO
+                |--------------------------------------------------------------------------
+                */
+
+                $aluno = Aluno::updateOrCreate(
+                    [
+                        'nome' => trim($linha[1]),
+                        'dataNascimento' => $dataNascimento,
+                        'sexo' => $linha[2]
+                    ],
+                    [
+                        'pai_id' => $pai,
+                        'mae_id' => $mae,
+
+                        'doencaCronca' => $linha[15 + $TIPOS_SIZE] ?? 'nao',
+
+                        'doenca_id' => $doencas,
+
+                        'religiae_id' => $religiao->id,
+
+                        'user_id' => auth()->id(),
+
+                        'encaredado_id' => $encarregado,
+
+                        'grauParentesto_id' =>
+                            $linha[23 + $TIPOS_SIZE] ?? null,
+
+                        'endereco_id' => $edereco->id,
+
+                        'Quarterao' =>
+                            $linha[10 + $TIPOS_SIZE] ?? null,
+
+                        'Casa' =>
+                            $linha[11 + $TIPOS_SIZE] ?? null,
+
+                        'provincia_id' => $provincia->id,
+
+                        'naturalidade_id' => $naturalidade->id,
+
+                        'pais_id' => $pais?->id
+                    ]
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.16 EFECTUAR MATRÍCULA
+                |--------------------------------------------------------------------------
+                */
+
+                $matricula = $this->matricular(
+                    $aluno->id,
+                    $classe->id,
+                    $ano,
+                    $Referenciadepagamento,
+                    $metodoPagamento,
+                    $matriculaid->id,
+                    $multa,
+                    $talaoNumero
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.17 PAGAMENTOS DINÂMICOS
+                |--------------------------------------------------------------------------
+                */
+
+                $tipoPagamento = [];
+
+                for (
+                    $x = 7;
+                    $x < (7 + $TIPOS_SIZE);
+                    $x++
+                ) {
+
+                    $descricaoTipo = $DADOSeXCEL->cabecalho[$x] ?? null;
+
+                    $valor = trim((string) ($linha[$x] ?? ''));
+
+                    if (
+                        $valor === 'Sim' &&
+                        !empty($descricaoTipo)
+                    ) {
+
+                        $parcelasTipo = DB::table(
+                            'detalhestabelavaores'
+                        )
+                            ->where('Descricao', $descricaoTipo)
+                            ->where('anolectivo_id', $ano)
+                            ->where('classe_id', $classe->id)
+                            ->where('tipo', '>', 2)
+                            ->get();
+
+                        foreach ($parcelasTipo as $parcelaId) {
+
+                            $tipoPagamento[] = [
+                                'tipo' => $parcelaId->id,
+                                'mes' => $parcelaId->mes
+                            ];
+
+                        }
+                    }
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.18 REGISTAR PAGAMENTOS
+                |--------------------------------------------------------------------------
+                */
+
+                if (!empty($tipoPagamento)) {
+
+                    $this->registar_pagamentos(
+                        $matricula->id,
+                        $tipoPagamento
+                    );
+
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | 5.19 GUARDAR RESULTADO
+                |--------------------------------------------------------------------------
+                */
+
+                $sucessos[] = [
+                    'linha' => $indice + 1,
+                    'aluno' => $aluno->nome,
+                    'matricula_id' => $matricula->id,
+                    'talao' => $talaoNumero,
+                    'pagamentos' => count($tipoPagamento)
+                ];
+
+            });
+
+        } catch (\Throwable $e) {
+
+            /*
+            |--------------------------------------------------------------------------
+            | 6. REGISTAR ERROS SEM INTERROMPER A IMPORTAÇÃO
+            |--------------------------------------------------------------------------
+            */
+
+            $erros[] = [
+                'linha' => $numeroLinha,
+                'aluno' => is_array($linha)
+                    ? ($linha[1] ?? 'Não identificado')
+                    : 'Não identificado',
+                'erro' => $e->getMessage()
+            ];
 
         }
-
-        /*
-        |--------------------------------------------------------------------------
-        | LOCALIZAÇÃO
-        |--------------------------------------------------------------------------
-        */
-
-     $pais = Pais::where(
-    'nome',$linha[14 + $TIPOS_SIZE] ??"Por definir"
-)->first();
-
-
-        $provincia = Provincia::updateOrCreate(
-            ['nome' => $linha[13 + $TIPOS_SIZE] ??"Por definir"],
-            ['pais_id' => $pais?->id]
-        );
-
-        $naturalidade = Distrito::updateOrCreate(
-            ['nome' => $linha[12 + $TIPOS_SIZE] ??"Por definir"],
-            ['provincia_id' => $provincia?->id]
-        );
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | ALUNO
-        |--------------------------------------------------------------------------
-        */
-        // dd($naturalidade ,$linha[7 + $TIPOS_SIZE]);
-
-$relig=$linha[7+ $TIPOS_SIZE] ?? "Por definir";
-        $religiao=religiao::firstOrCreate(["nome"=>$relig]);
-		$indexs=11+$TIPOS_SIZE;
-        // dd( "casa=", $linha[$indexs],$indexs);
-
-
-
-         $arrydata=explode("/",$linha[3]);
-        //  dd($arrydata);
-         $datanacimento=$arrydata[2]."-".$arrydata[1]."-".$arrydata[0];
-        //  dd( $datanacimento);
-     $data=carbon::parse($datanacimento);
-
-
-        $aluno = Aluno::updateOrCreate(
-            [
-                'nome' => $linha[1],
-                'dataNascimento' =>$data,
-                'sexo' => $linha[2],
-            ],
-            [
-                'pai_id' => $this->fliacao($linha[17 + $TIPOS_SIZE] ?? null, $linha[18 + $TIPOS_SIZE] ?? null, 'M'),
-                'mae_id' => $this->fliacao($linha[19 + $TIPOS_SIZE] ?? null, $linha[20 + $TIPOS_SIZE] ?? null, 'F'),
-                'doencaCronca' => $linha[15 + $TIPOS_SIZE] ??'nao',
-                'doenca_id' => $doencas,
-                'religiae_id' =>   $religiao->id,
-                'user_id' => auth()->id(),
-                'encaredado_id' => $encarregado,
-                'grauParentesto_id' => $linha[23 + $TIPOS_SIZE] ?? null,
-                'endereco_id' => $edereco->id ?? null,
-                'Quarterao' => $linha[10 + $TIPOS_SIZE] ?? null,
-                'Casa' => $linha[11 + $TIPOS_SIZE] ?? null,
-                'provincia_id' => $provincia->id ?? null,
-                'naturalidade_id' => $naturalidade->id?? null,
-                'pais_id' => $pais?->id ?? null,
-            ]
-        );
-
-        /*
-        |--------------------------------------------------------------------------
-        | MATRÍCULA
-        |--------------------------------------------------------------------------
-        */
-        $metodoPagamento = DB::table('metodo_pagamento')
-            ->where('Descricao', $linha[5])
-            ->first();
-
-
-
-
-        $matricula = $this->matricular(
-            $aluno->id,
-             $classe->id,
-            $DADOSeXCEL->ano,
-            $Referenciadepagamento,
-            $metodoPagamento,
-            $matriculaid->id,
-            $multa,
-            $talaoNumero
-        );
-        // dd($aluno ,$matricula);
-
-        /*
-        |--------------------------------------------------------------------------
-        | PAGAMENTOS DINÂMICOS
-        |--------------------------------------------------------------------------
-        */
-
-        $tipoPagamento=[];
-        for ($x = 7; $x < (7 + $TIPOS_SIZE); $x++) {
-
-            $descricaoTipo = $DADOSeXCEL->cabecalho[$x];
-            $valor = $linha[$x] ?? "nao";
-// echo  $descricaoTipo."". $valor."\n";
-            if ($valor=="Sim") {
-
-$parcelasTipo = DB::table("detalhestabelavaores")
-    ->where("Descricao", $descricaoTipo)
-    ->where("anolectivo_id", $DADOSeXCEL->ano)
-    ->where("classe_id", $classe->id)
-    ->where("tipo", ">", 2)
-    ->get();
-
-            // dd($parcelasTipo);
-
-            foreach ($parcelasTipo as $parcelaId) {
-               array_push($tipoPagamento,[
-    "tipo" =>$parcelaId->id ,
-    "mes" => $parcelaId->mes,
-  ]);
-            }
-
-
-            }
-        }
-      
-
-         $this->registar_pagamentos($matricula->id,$tipoPagamento);
-
 
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | 7. DEVOLVER RESULTADO FINAL
+    |--------------------------------------------------------------------------
+    */
 
     return response()->json([
-        'status' => true,
-        'message' => 'Gravado com sucesso'
+
+        'status' => count($erros) === 0,
+
+        'mensagem' => count($erros) === 0
+            ? 'Todos os alunos foram importados com sucesso.'
+            : 'Importação concluída com algumas linhas que precisam de correcção.',
+
+        'anolectivo' => $anolectivo,
+
+        'total_processados' => count($DADOSeXCEL->dados),
+
+        'total_sucesso' => count($sucessos),
+
+        'total_erros' => count($erros),
+
+        'sucessos' => $sucessos,
+
+        'erros' => $erros
+
     ]);
 }
 
